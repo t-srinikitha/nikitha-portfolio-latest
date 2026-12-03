@@ -18,6 +18,7 @@ interface Company {
   why: string;
   tesla?: { link: string; exposure: string };
   evLayer?: string;
+  ap?: string;
   ok: boolean;
   asOf?: string;
   last?: number;
@@ -187,6 +188,7 @@ function Detail({ c }: { c: Company }) {
         <p>{c.why}</p>
         <p><span className="opacity-60">Policy lever: </span>{c.lever}</p>
         {c.sinceListing && <p className="opacity-70">Trading since {fmtDate(c.sinceListing)}, so the 1-year return and the high and low cover only that period.</p>}
+        {c.ap && <p><span className="opacity-60">Andhra Pradesh: </span>{c.ap}</p>}
         {c.evLayer && <p><span className="opacity-60">EV supply chain: </span>{c.evLayer}</p>}
         {c.tesla && <p><span className="opacity-60">Tesla link: </span>{c.tesla.link} ({c.tesla.exposure} exposure)</p>}
         <div className="grid grid-cols-3 gap-2 pt-2">
@@ -265,6 +267,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
   const [impact, setImpact] = useState<"All" | Impact>("All");
   const [teslaOnly, setTeslaOnly] = useState(false);
   const [evOnly, setEvOnly] = useState(false);
+  const [apOnly, setApOnly] = useState(false);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "chg1y", dir: -1 });
   const [open, setOpen] = useState<string | null>(null);
@@ -293,6 +296,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         (impact === "All" || c.impact === impact) &&
         (!teslaOnly || c.tesla) &&
         (!evOnly || c.evLayer) &&
+        (!apOnly || c.ap) &&
         (!needle || c.company.toLowerCase().includes(needle) || c.symbol.toLowerCase().includes(needle)),
     );
     return list.sort((a, b) => {
@@ -302,7 +306,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
       if (y == null) return -1;
       return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [all, sector, impact, teslaOnly, evOnly, q, sort]);
+  }, [all, sector, impact, teslaOnly, evOnly, apOnly, q, sort]);
 
   const evGroups = useMemo(
     () =>
@@ -320,6 +324,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
     setSector("All");
     setImpact("All");
     setTeslaOnly(false);
+    setApOnly(false);
     setQ("");
     setOpen(sym);
     requestAnimationFrame(() => document.getElementById(`row-${sym}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -413,6 +418,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
             <button key={i} onClick={() => setImpact(i)} className={chip(impact === i)}>{i === "All" ? "Any effect" : i}</button>
           ))}
           <button onClick={() => setEvOnly(!evOnly)} className={chip(evOnly)} aria-pressed={evOnly}>EV deep tech</button>
+          <button onClick={() => setApOnly(!apOnly)} className={chip(apOnly)} aria-pressed={apOnly}>Andhra Pradesh projects</button>
           <button onClick={() => setTeslaOnly(!teslaOnly)} className={chip(teslaOnly)} aria-pressed={teslaOnly}>Tesla suppliers</button>
           <input
             value={q}
@@ -458,6 +464,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                       <div className="text-xs opacity-50">
                         {c.exchange === "Unlisted" ? "Not listed" : c.symbol}
                         {c.exchange && c.exchange !== "NSE" && c.exchange !== "Unlisted" ? ` · ${c.exchange}` : ""}
+                        {c.ap ? " · AP project" : ""}
                         {c.tesla ? " · Tesla supplier" : ""}
                       </div>
                     </td>
@@ -504,6 +511,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         <ul className="list-disc pl-5 mt-2 space-y-1">
           <li><b>Make in India effect</b> is a judgement from public reporting on how the policy touches each business: Tailwind (it gains), Mixed (gains and costs), Headwind (it loses). It is not a company disclosure.</li>
           <li><b>EV deep tech</b> groups companies by the layer of the EV supply chain they work on. Rare-earth magnets matter because EV motors use them and India imports almost all of them from China.</li>
+          <li><b>Andhra Pradesh projects</b> are listed companies with a factory or project agreed with the state (investment board approvals, MoUs at the CII Partnership Summit), from news reports. An MoU is a stated intent, not a finished plant.</li>
           <li><b>Tesla suppliers</b> are the original list, with Tesla exposure judged from press reports; no company discloses its Tesla revenue.</li>
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
           <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>

@@ -16,6 +16,7 @@ export interface StockEntry {
   why: string;
   tesla?: { link: string; exposure: "High" | "Medium" | "Low" | "Negligible" | "None (buyer)" };
   evLayer?: EvLayer; // set for deep-tech companies in the EV supply chain
+  ap?: string; // factory or project agreed with the Andhra Pradesh government, from news reports
 }
 
 // Layers of the EV supply chain, from raw materials to software.
@@ -90,11 +91,11 @@ export const UNIVERSE: StockEntry[] = [
     why: "Investing in a lithium-ion cell gigafactory in Telangana." },
 
   // Electronics manufacturing
-  { symbol: "DIXON", company: "Dixon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI mobiles, ECMS",
+  { symbol: "DIXON", ap: "AIL Dixon Technologies signed a ₹450 crore investment at the CII Partnership Summit, Nov 2026.", company: "Dixon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI mobiles, ECMS",
     why: "Largest contract maker of phones and TVs in India; the clearest PLI beneficiary." },
   { symbol: "KAYNES", evLayer: "Power electronics & chips", company: "Kaynes Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, ISM (OSAT)",
     why: "Electronics manufacturing services and an approved chip assembly (OSAT) plant in Gujarat." },
-  { symbol: "SYRMA", company: "Syrma SGS Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, PLI IT hardware",
+  { symbol: "SYRMA", ap: "Plans a ₹1,800 crore printed circuit board and laminate plant at Naidupeta, Tirupati district.", company: "Syrma SGS Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, PLI IT hardware",
     why: "Contract electronics maker expanding into components under the component scheme." },
   { symbol: "AVALON", company: "Avalon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, China+1",
     why: "Box-build and cable assemblies for US and Indian clients moving supply out of China." },
@@ -143,13 +144,13 @@ export const UNIVERSE: StockEntry[] = [
     why: "Explosives and munitions; domestic ammunition orders and exports." },
   { symbol: "ZENTEC", company: "Zen Technologies", sector: "Defence", impact: "Tailwind", lever: "Defence indigenisation",
     why: "Simulators and anti-drone systems developed in India." },
-  { symbol: "SAGARDEF", exchange: "Unlisted", company: "Sagar Defence Engineering", sector: "Defence", impact: "Tailwind", lever: "Defence indigenisation, iDEX",
+  { symbol: "SAGARDEF", ap: "Signed an MoU for a manufacturing facility at Juvvaladinne fishing harbour, Nellore district.", exchange: "Unlisted", company: "Sagar Defence Engineering", sector: "Defence", impact: "Tailwind", lever: "Defence indigenisation, iDEX",
     why: "Mumbai maker of unmanned boats, drones and autonomous systems for the armed forces. Not listed yet: it has filed for a ₹3,412 crore IPO on NSE and BSE." },
   { symbol: "IDEAFORGE", company: "ideaForge Technology", sector: "Defence", impact: "Mixed", lever: "Drone import ban, PLI drones",
     why: "Drone import ban protects it, but orders have been lumpy and competition is rising." },
 
   // Solar and renewables
-  { symbol: "WAAREEENER", company: "Waaree Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM, duty on imported modules, PLI solar",
+  { symbol: "WAAREEENER", ap: "Signed for a ₹10,000 crore investment (about 1,000 jobs) at the CII Partnership Summit, Visakhapatnam, Nov 2026.", company: "Waaree Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM, duty on imported modules, PLI solar",
     why: "Largest Indian module maker; local content rules shut out Chinese modules from many projects." },
   { symbol: "PREMIERENE", company: "Premier Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM cells, PLI solar",
     why: "Integrated cell and module maker; gains as local content rules extend to cells." },
@@ -180,7 +181,7 @@ export const UNIVERSE: StockEntry[] = [
     why: "PLI-approved for key starting materials previously imported from China." },
 
   // Telecom
-  { symbol: "HFCL", company: "HFCL", sector: "Telecom equipment", impact: "Tailwind", lever: "PLI telecom, trusted sources",
+  { symbol: "HFCL", ap: "State investment board cleared a 1,000-acre defence facility in Andhra Pradesh (Sept 2025).", company: "HFCL", sector: "Telecom equipment", impact: "Tailwind", lever: "PLI telecom, trusted sources",
     why: "Optical fibre and 5G gear; trusted-source rules favour Indian vendors." },
   { symbol: "TEJASNET", company: "Tejas Networks", sector: "Telecom equipment", impact: "Tailwind", lever: "PLI telecom, BSNL 4G",
     why: "Supplied radio equipment for BSNL's indigenous 4G network." },
@@ -200,11 +201,31 @@ export const UNIVERSE: StockEntry[] = [
     why: "Fluorine chemistry for global pharma and agrochemical clients diversifying from China." },
 
   // Metals
+  // Large groups with Andhra Pradesh projects
+  { symbol: "RELIANCE", company: "Reliance Industries", sector: "Conglomerates", impact: "Tailwind", lever: "PLI ACC battery, PLI solar",
+    why: "Building solar module, cell and battery gigafactories under PLI, plus AI data centres.",
+    ap: "₹1.08 lakh crore data centre in Visakhapatnam and a ₹51,000 crore solar and battery project in Sri Sathya Sai district (SIPB, May 2026); about ₹2.73 lakh crore committed in East Godavari at the CII summit, Nov 2026." },
+  { symbol: "ADANIENT", company: "Adani Enterprises", sector: "Conglomerates", impact: "Mixed", lever: "PLI solar, data centres",
+    why: "Owns Mundra Solar, India's largest approved solar cell capacity, inside a wider conglomerate.",
+    ap: "Partner in the Google AI data centre in Visakhapatnam through AdaniConneX; named among large investors at the state board's Nov 2026 meeting." },
+  { symbol: "LGEINDIA", company: "LG Electronics India", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI white goods, localisation",
+    why: "Consumer electronics maker deepening local production of ACs and components.",
+    ap: "Investing ₹5,001 crore in a plant at Sri City; AC production due to start Dec 2026." },
+  { symbol: "APOLLOTYRE", company: "Apollo Tyres", sector: "EV & auto components", impact: "Tailwind", lever: "Anti-dumping duty on Chinese tyres",
+    why: "Tyre maker protected by duties on imported Chinese tyres.",
+    ap: "₹6,100 crore expansion at Sri City approved by the state investment board, May 2026." },
+  { symbol: "EICHERMOT", company: "Eicher Motors (Royal Enfield)", sector: "EV & auto components", impact: "Mixed", lever: "Localisation, exports",
+    why: "Royal Enfield motorcycles; its EV brand and exports grow from an Indian base.",
+    ap: "₹2,508 crore Royal Enfield plant in Tirupati district, about 9 lakh motorcycles a year (approved May 2026)." },
+  { symbol: "CLEANMAX", company: "CleanMax Enviro Energy", sector: "Solar & renewables", impact: "Tailwind", lever: "Renewable energy for industry",
+    why: "Supplies solar and wind power directly to companies and data centres.",
+    ap: "Named among the major investors signing MoUs on day one of the CII summit, Nov 2026." },
+
   { symbol: "TATASTEEL", company: "Tata Steel", sector: "Metals", impact: "Tailwind", lever: "Safeguard duty on steel imports",
     why: "Safeguard duty on cheap imported steel supports domestic prices." },
   { symbol: "JSWSTEEL", company: "JSW Steel", sector: "Metals", impact: "Tailwind", lever: "Safeguard duty on steel imports",
     why: "Safeguard duty on cheap imported steel supports domestic prices." },
-  { symbol: "HINDALCO", company: "Hindalco Industries", sector: "Metals", impact: "Mixed", lever: "Import duties on aluminium",
+  { symbol: "HINDALCO", ap: "State order issued for an ₹880 crore expansion at the CII Partnership Summit, Nov 2026.", company: "Hindalco Industries", sector: "Metals", impact: "Mixed", lever: "Import duties on aluminium",
     why: "Domestic aluminium producer; earnings move mostly with global metal prices.",
     tesla: { link: "Aluminium (Bloomberg supplier list)", exposure: "Negligible" } },
 ];
