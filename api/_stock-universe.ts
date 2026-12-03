@@ -7,7 +7,8 @@
 export type Impact = "Tailwind" | "Mixed" | "Headwind";
 
 export interface StockEntry {
-  symbol: string; // NSE symbol (fetched as <symbol>.NS)
+  symbol: string; // exchange symbol: fetched as <symbol>.NS, or <symbol>.BO when exchange is BSE
+  exchange?: "NSE" | "BSE" | "BSE SME" | "Unlisted"; // NSE when left out; Unlisted has no price
   company: string;
   sector: string;
   impact: Impact;
@@ -61,6 +62,8 @@ export const UNIVERSE: StockEntry[] = [
     why: "Contract electronics maker expanding into components under the component scheme." },
   { symbol: "AVALON", company: "Avalon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, China+1",
     why: "Box-build and cable assemblies for US and Indian clients moving supply out of China." },
+  { symbol: "HIGHNESS", exchange: "BSE SME", company: "Highness Microelectronics", sector: "Electronics manufacturing", impact: "Tailwind", lever: "Electronics manufacturing push",
+    why: "Small maker of digital imaging systems and PCB assemblies; listed on BSE SME in April 2026 at ₹120 a share." },
   { symbol: "CYIENTDLM", company: "Cyient DLM", sector: "Electronics manufacturing", impact: "Tailwind", lever: "Defence and aerospace electronics",
     why: "Builds electronics for aerospace and defence customers under offset and localisation rules." },
   { symbol: "AMBER", company: "Amber Enterprises", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI white goods",
@@ -104,6 +107,8 @@ export const UNIVERSE: StockEntry[] = [
     why: "Explosives and munitions; domestic ammunition orders and exports." },
   { symbol: "ZENTEC", company: "Zen Technologies", sector: "Defence", impact: "Tailwind", lever: "Defence indigenisation",
     why: "Simulators and anti-drone systems developed in India." },
+  { symbol: "SAGARDEF", exchange: "Unlisted", company: "Sagar Defence Engineering", sector: "Defence", impact: "Tailwind", lever: "Defence indigenisation, iDEX",
+    why: "Mumbai maker of unmanned boats, drones and autonomous systems for the armed forces. Not listed yet: it has filed for a ₹3,412 crore IPO on NSE and BSE." },
   { symbol: "IDEAFORGE", company: "ideaForge Technology", sector: "Defence", impact: "Mixed", lever: "Drone import ban, PLI drones",
     why: "Drone import ban protects it, but orders have been lumpy and competition is rising." },
 

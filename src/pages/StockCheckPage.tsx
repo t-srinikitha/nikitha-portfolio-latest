@@ -10,6 +10,7 @@ type Impact = "Tailwind" | "Mixed" | "Headwind";
 
 interface Company {
   symbol: string;
+  exchange?: string;
   company: string;
   sector: string;
   impact: Impact;
@@ -28,6 +29,7 @@ interface Company {
   high?: number;
   low?: number;
   position?: string;
+  sinceListing?: string | null;
   series?: { dates: string[]; closes: number[] };
 }
 
@@ -130,7 +132,8 @@ function PriceChart({ c }: { c: Company }) {
       return { date: s.dates[i], close, ma: w ? Math.round((w.reduce((t, x) => t + x, 0) / 50) * 100) / 100 : null };
     });
   }, [c]);
-  if (!data.length) return <p className="text-sm opacity-60">No price history.</p>;
+  if (!data.length)
+    return <p className="text-sm opacity-60">{c.exchange === "Unlisted" ? "Not listed on an exchange yet, so there is no price history." : "No price history."}</p>;
   return (
     <div>
       <div className="h-64">
@@ -178,11 +181,12 @@ function Detail({ c }: { c: Company }) {
       <div className="space-y-3 text-sm">
         <p>{c.why}</p>
         <p><span className="opacity-60">Policy lever: </span>{c.lever}</p>
+        {c.sinceListing && <p className="opacity-70">Trading since {fmtDate(c.sinceListing)}, so the 1-year return and the high and low cover only that period.</p>}
         {c.tesla && <p><span className="opacity-60">Tesla link: </span>{c.tesla.link} ({c.tesla.exposure} exposure)</p>}
         <div className="grid grid-cols-3 gap-2 pt-2">
           <div><div className="text-xs opacity-60">Last close</div><div className="font-medium tabular-nums">{inr(c.last)}</div></div>
-          <div><div className="text-xs opacity-60">52-week high</div><div className="font-medium tabular-nums">{inr(c.high)}</div></div>
-          <div><div className="text-xs opacity-60">52-week low</div><div className="font-medium tabular-nums">{inr(c.low)}</div></div>
+          <div><div className="text-xs opacity-60">{c.sinceListing ? "High since listing" : "52-week high"}</div><div className="font-medium tabular-nums">{inr(c.high)}</div></div>
+          <div><div className="text-xs opacity-60">{c.sinceListing ? "Low since listing" : "52-week low"}</div><div className="font-medium tabular-nums">{inr(c.low)}</div></div>
         </div>
       </div>
       <div className="md:col-span-2"><PriceChart c={c} /></div>
@@ -304,8 +308,8 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <button onClick={onLogout} className="text-xs opacity-60 hover:opacity-100 underline underline-offset-2 shrink-0 mt-2">Sign out</button>
         </div>
         <p className="text-sm opacity-60 mt-2 max-w-3xl">
-          {all.length} listed Indian companies across {sectors.length} sectors whose business is shaped by Make in India policies: production-linked
-          incentives, local content rules, import duties and defence indigenisation. Prices are daily NSE closes as of {fmtDate(asOf)}.
+          {all.length} Indian companies across {sectors.length} sectors whose business is shaped by Make in India policies: production-linked
+          incentives, local content rules, import duties and defence indigenisation. Prices are daily closes (NSE, or BSE where marked) as of {fmtDate(asOf)}.
         </p>
         <p className="text-lg mt-4 max-w-3xl">
           <b>{above}</b> of <b>{ok.length}</b> stocks are above their 50-day average.
@@ -385,7 +389,11 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                   >
                     <td className="px-3 py-2 text-left">
                       <div className="font-medium whitespace-nowrap">{c.company}</div>
-                      <div className="text-xs opacity-50">{c.symbol}{c.tesla ? " · Tesla supplier" : ""}</div>
+                      <div className="text-xs opacity-50">
+                        {c.exchange === "Unlisted" ? "Not listed" : c.symbol}
+                        {c.exchange && c.exchange !== "NSE" && c.exchange !== "Unlisted" ? ` · ${c.exchange}` : ""}
+                        {c.tesla ? " · Tesla supplier" : ""}
+                      </div>
                     </td>
                     <td className="px-3 py-2 text-left whitespace-nowrap text-xs">{c.sector}</td>
                     <td className="px-3 py-2 text-left">
@@ -396,12 +404,16 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                         <td className="px-3 py-2 text-right">{num(c.last)}</td>
                         <td className={`px-3 py-2 text-right ${signClass(c.chg1d)}`}>{pct(c.chg1d)}</td>
                         <td className={`px-3 py-2 text-right ${signClass(c.chg1m)}`}>{pct(c.chg1m)}</td>
-                        <td className={`px-3 py-2 text-right ${signClass(c.chg1y)}`}>{pct(c.chg1y)}</td>
+                        <td className={`px-3 py-2 text-right ${signClass(c.chg1y)}`} title={c.sinceListing ? `Since listing on ${fmtDate(c.sinceListing)}` : undefined}>
+                          {pct(c.chg1y)}{c.sinceListing ? "†" : ""}
+                        </td>
                         <td className={`px-3 py-2 text-right ${signClass(c.vsMa50)}`}>{pct(c.vsMa50)}</td>
                         <td className="px-3 py-2 text-right">{pct(c.offHigh)}</td>
                       </>
                     ) : (
-                      <td colSpan={6} className="px-3 py-2 text-right text-xs opacity-60">Price unavailable right now</td>
+                      <td colSpan={6} className="px-3 py-2 text-right text-xs opacity-60">
+                        {c.exchange === "Unlisted" ? "Not listed yet: IPO filed" : "Price unavailable right now"}
+                      </td>
                     )}
                   </tr>
                   {open === c.symbol && (
@@ -427,6 +439,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <li><b>Make in India effect</b> is a judgement from public reporting on how the policy touches each business: Tailwind (it gains), Mixed (gains and costs), Headwind (it loses). It is not a company disclosure.</li>
           <li><b>Tesla suppliers</b> are the original list, with Tesla exposure judged from press reports; no company discloses its Tesla revenue.</li>
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
+          <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>
           <li><b>50-day average</b> is the mean of the last 50 daily closes. <b>52-week high and low</b> use daily closes, not intraday prices.</li>
           <li>Prices come from Yahoo Finance, update about every 15 minutes during market hours, and are not adjusted for dividends.</li>
           <li>This tracks prices, not value. It is not investment advice.</li>

@@ -57,8 +57,10 @@ function setSession(res: VercelResponse, key: string) {
 
 interface Series { dates: string[]; closes: number[] }
 
-async function fetchSeries(symbol: string): Promise<Series | null> {
-  const ticker = encodeURIComponent(`${symbol}.NS`);
+async function fetchSeries(e: StockEntry): Promise<Series | null> {
+  if (e.exchange === "Unlisted") return null;
+  const suffix = e.exchange === "BSE" || e.exchange === "BSE SME" ? "BO" : "NS";
+  const ticker = encodeURIComponent(`${e.symbol}.${suffix}`);
   for (const host of ["query1", "query2"]) {
     try {
       const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${ticker}?range=1y&interval=1d`, {
@@ -99,6 +101,8 @@ function metrics(e: StockEntry, s: Series | null) {
     asOf: s.dates[n - 1], last,
     chg1d: pct(back(1)), chg1m: pct(back(21)), chg3m: pct(back(63)), chg1y: pct(c[0]),
     ma50: Math.round(ma50 * 100) / 100, vsMa50, high: hi, low: lo, offHigh, aboveLow, position,
+    // Under ~a year of trading: the "1 year" figures run from the first trading day.
+    sinceListing: n < 240 ? s.dates[0] : null,
     series: s,
   };
 }
@@ -110,7 +114,7 @@ async function buildData() {
   const out: ReturnType<typeof metrics>[] = [];
   for (let i = 0; i < UNIVERSE.length; i += 10) {
     const chunk = UNIVERSE.slice(i, i + 10);
-    const series = await Promise.all(chunk.map((e) => fetchSeries(e.symbol)));
+    const series = await Promise.all(chunk.map((e) => fetchSeries(e)));
     chunk.forEach((e, k) => out.push(metrics(e, series[k])));
   }
   const body = { fetchedAt: new Date().toISOString(), companies: out };
