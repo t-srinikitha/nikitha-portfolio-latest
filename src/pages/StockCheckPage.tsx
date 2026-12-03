@@ -17,6 +17,7 @@ interface Company {
   lever: string;
   why: string;
   tesla?: { link: string; exposure: string };
+  evLayer?: string;
   ok: boolean;
   asOf?: string;
   last?: number;
@@ -33,7 +34,7 @@ interface Company {
   series?: { dates: string[]; closes: number[] };
 }
 
-interface Payload { fetchedAt: string; snapshotAt?: string; nextSnapshotAt?: string; companies: Company[] }
+interface Payload { fetchedAt: string; snapshotAt?: string; nextSnapshotAt?: string; evLayers?: string[]; companies: Company[] }
 
 const API = "/api/stock-check";
 
@@ -186,6 +187,7 @@ function Detail({ c }: { c: Company }) {
         <p>{c.why}</p>
         <p><span className="opacity-60">Policy lever: </span>{c.lever}</p>
         {c.sinceListing && <p className="opacity-70">Trading since {fmtDate(c.sinceListing)}, so the 1-year return and the high and low cover only that period.</p>}
+        {c.evLayer && <p><span className="opacity-60">EV supply chain: </span>{c.evLayer}</p>}
         {c.tesla && <p><span className="opacity-60">Tesla link: </span>{c.tesla.link} ({c.tesla.exposure} exposure)</p>}
         <div className="grid grid-cols-3 gap-2 pt-2">
           <div><div className="text-xs opacity-60">Last close</div><div className="font-medium tabular-nums">{inr(c.last)}</div></div>
@@ -262,6 +264,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
   const [sector, setSector] = useState("All");
   const [impact, setImpact] = useState<"All" | Impact>("All");
   const [teslaOnly, setTeslaOnly] = useState(false);
+  const [evOnly, setEvOnly] = useState(false);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "chg1y", dir: -1 });
   const [open, setOpen] = useState<string | null>(null);
@@ -289,6 +292,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         (sector === "All" || c.sector === sector) &&
         (impact === "All" || c.impact === impact) &&
         (!teslaOnly || c.tesla) &&
+        (!evOnly || c.evLayer) &&
         (!needle || c.company.toLowerCase().includes(needle) || c.symbol.toLowerCase().includes(needle)),
     );
     return list.sort((a, b) => {
@@ -298,7 +302,28 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
       if (y == null) return -1;
       return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [all, sector, impact, teslaOnly, q, sort]);
+  }, [all, sector, impact, teslaOnly, evOnly, q, sort]);
+
+  const evGroups = useMemo(
+    () =>
+      (data.evLayers || [])
+        .map((layer) => {
+          const cos = all.filter((c) => c.evLayer === layer).sort((a, b) => (b.chg1y ?? -9) - (a.chg1y ?? -9));
+          return { layer, cos, med: median(cos.filter((c) => c.chg1y != null).map((c) => c.chg1y as number)) };
+        })
+        .filter((g) => g.cos.length),
+    [all, data.evLayers],
+  );
+
+  // Jump from the EV section to a company's row in the table, with its chart open.
+  function showCompany(sym: string) {
+    setSector("All");
+    setImpact("All");
+    setTeslaOnly(false);
+    setQ("");
+    setOpen(sym);
+    requestAnimationFrame(() => document.getElementById(`row-${sym}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
 
   const chip = (on: boolean) =>
     `px-3 py-1 text-xs border transition-colors ${on ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black" : "border-black/20 dark:border-white/20 hover:border-black/50 dark:hover:border-white/50"}`;
@@ -321,6 +346,42 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           )}
         </p>
       </header>
+
+      {evGroups.length > 0 && (
+        <section id="ev-deep-tech" className="p-4 sm:p-6 border border-black/20 dark:border-white/20">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="font-medium">EV deep-tech supply chain</h2>
+              <p className="text-xs opacity-60">Indian companies building the hard parts of an EV, from battery chemicals and magnets to chips and software. 1-year return; click a company for its chart.</p>
+            </div>
+            <button onClick={() => setEvOnly(!evOnly)} className={chip(evOnly)} aria-pressed={evOnly}>
+              {evOnly ? "Showing only these in the table" : "Show only these in the table"}
+            </button>
+          </div>
+          <div className="divide-y divide-black/10 dark:divide-white/10">
+            {evGroups.map((g) => (
+              <div key={g.layer} className="grid sm:grid-cols-[12rem_1fr] gap-2 py-3">
+                <div className="text-sm">
+                  <div className="font-medium">{g.layer}</div>
+                  <div className="text-xs opacity-60">Median 1 year <span className={signClass(g.med)}>{pct(g.med)}</span></div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {g.cos.map((c) => (
+                    <button
+                      key={c.symbol}
+                      onClick={() => showCompany(c.symbol)}
+                      title={c.why}
+                      className="px-2 py-1 text-xs border border-black/20 dark:border-white/20 hover:border-black/60 dark:hover:border-white/60 text-left"
+                    >
+                      {c.company} <span className={`tabular-nums ${signClass(c.chg1y)}`}>{pct(c.chg1y)}{c.sinceListing ? "†" : ""}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section id="sectors" className="p-4 sm:p-6 border border-black/20 dark:border-white/20">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -351,6 +412,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           {(["All", "Tailwind", "Mixed", "Headwind"] as const).map((i) => (
             <button key={i} onClick={() => setImpact(i)} className={chip(impact === i)}>{i === "All" ? "Any effect" : i}</button>
           ))}
+          <button onClick={() => setEvOnly(!evOnly)} className={chip(evOnly)} aria-pressed={evOnly}>EV deep tech</button>
           <button onClick={() => setTeslaOnly(!teslaOnly)} className={chip(teslaOnly)} aria-pressed={teslaOnly}>Tesla suppliers</button>
           <input
             value={q}
@@ -386,6 +448,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
               {rows.map((c) => (
                 <Fragment key={c.symbol}>
                   <tr
+                    id={`row-${c.symbol}`}
                     onClick={() => setOpen(open === c.symbol ? null : c.symbol)}
                     className={`border-b border-black/10 dark:border-white/10 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 ${open === c.symbol ? "bg-black/5 dark:bg-white/5" : ""}`}
                     aria-expanded={open === c.symbol}
@@ -440,6 +503,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         <summary className="cursor-pointer">How to read this, and its limits</summary>
         <ul className="list-disc pl-5 mt-2 space-y-1">
           <li><b>Make in India effect</b> is a judgement from public reporting on how the policy touches each business: Tailwind (it gains), Mixed (gains and costs), Headwind (it loses). It is not a company disclosure.</li>
+          <li><b>EV deep tech</b> groups companies by the layer of the EV supply chain they work on. Rare-earth magnets matter because EV motors use them and India imports almost all of them from China.</li>
           <li><b>Tesla suppliers</b> are the original list, with Tesla exposure judged from press reports; no company discloses its Tesla revenue.</li>
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
           <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>

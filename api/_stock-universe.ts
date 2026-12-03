@@ -15,11 +15,24 @@ export interface StockEntry {
   lever: string; // the policy that touches it
   why: string;
   tesla?: { link: string; exposure: "High" | "Medium" | "Low" | "Negligible" | "None (buyer)" };
+  evLayer?: EvLayer; // set for deep-tech companies in the EV supply chain
 }
+
+// Layers of the EV supply chain, from raw materials to software.
+export const EV_LAYERS = [
+  "Battery materials",
+  "Rare-earth magnets",
+  "Cells & packs",
+  "Motors & drivetrain",
+  "Power electronics & chips",
+  "Charging & software",
+  "EV makers (in-house tech)",
+] as const;
+export type EvLayer = (typeof EV_LAYERS)[number];
 
 export const UNIVERSE: StockEntry[] = [
   // EV and auto components
-  { symbol: "SONACOMS", company: "Sona BLW (Sona Comstar)", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
+  { symbol: "SONACOMS", evLayer: "Motors & drivetrain", company: "Sona BLW (Sona Comstar)", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
     why: "Driveline and EV motor maker approved under PLI Auto; called the largest Indian supplier to Tesla.",
     tesla: { link: "Differentials, driveline forgings", exposure: "High" } },
   { symbol: "VARROC", company: "Varroc Engineering", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, localisation",
@@ -40,23 +53,46 @@ export const UNIVERSE: StockEntry[] = [
   { symbol: "BOSCHLTD", company: "Bosch Ltd", sector: "EV & auto components", impact: "Mixed", lever: "PLI Auto",
     why: "Local manufacturing gains offset by its exposure to imported electronics and the shift away from diesel.",
     tesla: { link: "Listed in Bloomberg supplier database", exposure: "Negligible" } },
-  { symbol: "UNOMINDA", company: "Uno Minda", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
+  { symbol: "UNOMINDA", evLayer: "Motors & drivetrain", company: "Uno Minda", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
     why: "Switches, lighting and EV components; PLI Auto beneficiary with new EV parts plants." },
   { symbol: "M&M", company: "Mahindra & Mahindra", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto (EV), import duty",
     why: "PLI-approved EV maker; high duties on imported cars protect its SUV and EV range." },
   { symbol: "TMPV", company: "Tata Motors Passenger Vehicles", sector: "EV & auto components", impact: "Mixed", lever: "PLI Auto (EV), EV import policy",
     why: "PLI-approved EV leader, but lower duties for foreign EV makers investing in India add competition." },
-  { symbol: "OLAELEC", company: "Ola Electric", sector: "EV & auto components", impact: "Mixed", lever: "PLI ACC battery, PLI Auto",
+  { symbol: "OLAELEC", evLayer: "Cells & packs", company: "Ola Electric", sector: "EV & auto components", impact: "Mixed", lever: "PLI ACC battery, PLI Auto",
     why: "Holds PLI awards for cells and scooters, but faces execution and demand problems." },
-  { symbol: "EXIDEIND", company: "Exide Industries", sector: "Batteries & cells", impact: "Tailwind", lever: "PLI ACC battery",
+  { symbol: "ATHERENERG", evLayer: "EV makers (in-house tech)", company: "Ather Energy", sector: "EV & auto components", impact: "Tailwind", lever: "PM E-DRIVE, PLI Auto",
+    why: "Electric scooter maker that designs its own battery packs, motor controllers and software in India." },
+  { symbol: "EXICOM", evLayer: "Charging & software", company: "Exicom Tele-Systems", sector: "EV & auto components", impact: "Tailwind", lever: "PM E-DRIVE charging, localisation",
+    why: "Makes EV chargers and battery systems in India; public charging subsidies favour local equipment." },
+  { symbol: "KPITTECH", evLayer: "Charging & software", company: "KPIT Technologies", sector: "Engineering & IT services", impact: "Mixed", lever: "EV and software-defined vehicles",
+    why: "Software for EV powertrains, battery management and vehicle electronics, mostly for global carmakers." },
+
+  // EV battery materials
+  { symbol: "NEOGEN", evLayer: "Battery materials", company: "Neogen Chemicals", sector: "Battery materials", impact: "Tailwind", lever: "PLI ACC battery, import substitution",
+    why: "Building India's first large plant for lithium salts and electrolyte used in battery cells, now imported from China." },
+  { symbol: "FLUOROCHEM", evLayer: "Battery materials", company: "Gujarat Fluorochemicals", sector: "Battery materials", impact: "Tailwind", lever: "PLI ACC battery, China+1",
+    why: "Making battery chemicals (electrolyte salts, binders and LFP cathode material) through its EV arm." },
+  { symbol: "HSCL", evLayer: "Battery materials", company: "Himadri Speciality Chemical", sector: "Battery materials", impact: "Tailwind", lever: "PLI ACC battery, import substitution",
+    why: "Setting up LFP cathode and anode material plants for battery cells, a step now done almost entirely in China." },
+
+  // Rare earths and magnets (EV motors use rare-earth permanent magnets, mostly imported from China)
+  { symbol: "REMAGNET", exchange: "BSE", evLayer: "Rare-earth magnets", company: "Midwest Energy", sector: "Rare earths & magnets", impact: "Tailwind", lever: "Rare earth permanent magnet scheme (₹7,280 crore)",
+    why: "Runs a ₹250 crore rare-earth magnet plant in Hyderabad; one of four companies chosen in 2026 under the government's magnet scheme." },
+  { symbol: "GMDCLTD", company: "Gujarat Mineral Development Corp", sector: "Rare earths & magnets", impact: "Tailwind", lever: "Critical minerals mission",
+    why: "State miner developing a rare-earth deposit at Ambadungar, Gujarat, to cut import dependence." },
+  { symbol: "COALINDIA", company: "Coal India", sector: "Rare earths & magnets", impact: "Mixed", lever: "Rare earth permanent magnet scheme",
+    why: "Chosen under the magnet scheme and expanding into critical minerals, but the magnet plant is tiny next to its coal business." },
+
+  { symbol: "EXIDEIND", evLayer: "Cells & packs", company: "Exide Industries", sector: "Batteries & cells", impact: "Tailwind", lever: "PLI ACC battery",
     why: "Building a lithium-ion cell plant to supply locally made EV batteries." },
-  { symbol: "ARE&M", company: "Amara Raja Energy & Mobility", sector: "Batteries & cells", impact: "Tailwind", lever: "PLI ACC battery",
+  { symbol: "ARE&M", evLayer: "Cells & packs", company: "Amara Raja Energy & Mobility", sector: "Batteries & cells", impact: "Tailwind", lever: "PLI ACC battery",
     why: "Investing in a lithium-ion cell gigafactory in Telangana." },
 
   // Electronics manufacturing
   { symbol: "DIXON", company: "Dixon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI mobiles, ECMS",
     why: "Largest contract maker of phones and TVs in India; the clearest PLI beneficiary." },
-  { symbol: "KAYNES", company: "Kaynes Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, ISM (OSAT)",
+  { symbol: "KAYNES", evLayer: "Power electronics & chips", company: "Kaynes Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, ISM (OSAT)",
     why: "Electronics manufacturing services and an approved chip assembly (OSAT) plant in Gujarat." },
   { symbol: "SYRMA", company: "Syrma SGS Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, PLI IT hardware",
     why: "Contract electronics maker expanding into components under the component scheme." },
@@ -74,7 +110,7 @@ export const UNIVERSE: StockEntry[] = [
     why: "Distributes imported IT and phone hardware; local manufacturing shrinks the import channel." },
 
   // Semiconductors
-  { symbol: "CGPOWER", company: "CG Power and Industrial Solutions", sector: "Semiconductors", impact: "Tailwind", lever: "ISM (OSAT)",
+  { symbol: "CGPOWER", evLayer: "Power electronics & chips", company: "CG Power and Industrial Solutions", sector: "Semiconductors", impact: "Tailwind", lever: "ISM (OSAT)",
     why: "Building a chip assembly and test plant in Sanand with Renesas under the India Semiconductor Mission." },
   { symbol: "MOSCHIP", company: "MosChip Technologies", sector: "Semiconductors", impact: "Tailwind", lever: "Design Linked Incentive",
     why: "Indian chip design house positioned for the design incentive scheme." },
@@ -121,6 +157,12 @@ export const UNIVERSE: StockEntry[] = [
     why: "Only Indian solar glass maker; protected by duties on Chinese and Vietnamese glass." },
   { symbol: "TATAPOWER", company: "Tata Power", sector: "Solar & renewables", impact: "Mixed", lever: "PLI solar, ALMM",
     why: "Own cell and module plant gains, but costlier local modules raise costs for its power projects." },
+  { symbol: "EMMVEE", company: "Emmvee Photovoltaic Power", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM List-II (cells), PLI solar",
+    why: "Makes solar cells and modules in Karnataka; among the first cell makers on the government's approved list from June 2026." },
+  { symbol: "VIKRAMSOLR", company: "Vikram Solar", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM, PLI solar",
+    why: "Large module maker expanding into solar cells to meet the local cell rule." },
+  { symbol: "WEBELSOLAR", company: "Websol Energy System", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM List-II (cells)",
+    why: "Small solar cell and module maker in West Bengal, one of the few long-running Indian cell makers." },
   { symbol: "SUZLON", company: "Suzlon Energy", sector: "Solar & renewables", impact: "Tailwind", lever: "Local content in wind",
     why: "Wind turbine maker; local manufacturing rules favour domestic turbines." },
   { symbol: "INOXWIND", company: "Inox Wind", sector: "Solar & renewables", impact: "Tailwind", lever: "Local content in wind",
@@ -146,14 +188,14 @@ export const UNIVERSE: StockEntry[] = [
   // Railways
   { symbol: "TITAGARH", company: "Titagarh Rail Systems", sector: "Railways", impact: "Tailwind", lever: "Indigenous rolling stock",
     why: "Wagons, metro coaches and Vande Bharat trains made in India." },
-  { symbol: "BEML", company: "BEML", sector: "Railways", impact: "Tailwind", lever: "Indigenous rolling stock, defence",
-    why: "Metro cars, Vande Bharat sleeper coaches and defence vehicles." },
+  { symbol: "BEML", company: "BEML", sector: "Railways", impact: "Tailwind", lever: "Indigenous rolling stock, TBM import substitution",
+    why: "Metro cars and high-speed trains: won a ₹5,400 crore order in Sept 2026 for Mumbai–Ahmedabad bullet train rolling stock. Also plans India's first indigenous tunnel boring machines after China curbed their export." },
 
   // Chemicals
   { symbol: "SRF", company: "SRF", sector: "Specialty chemicals", impact: "Tailwind", lever: "China+1, anti-dumping duties",
     why: "Fluorochemicals and agrochemical intermediates that replace Chinese supply." },
   { symbol: "DEEPAKNTR", company: "Deepak Nitrite", sector: "Specialty chemicals", impact: "Tailwind", lever: "Import substitution",
-    why: "Phenol and acetone made in India instead of imported." },
+    why: "Phenol and acetone made in India instead of imported. Bought Trinseo's polycarbonate technology and German plant equipment ($52.5M) for a ₹5,000 crore polycarbonate plant at Dahej, due FY28." },
   { symbol: "NAVINFLUOR", company: "Navin Fluorine", sector: "Specialty chemicals", impact: "Tailwind", lever: "China+1",
     why: "Fluorine chemistry for global pharma and agrochemical clients diversifying from China." },
 

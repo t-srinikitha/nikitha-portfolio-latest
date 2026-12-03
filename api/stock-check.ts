@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { UNIVERSE, type StockEntry } from "./_stock-universe.js";
+import { EV_LAYERS, UNIVERSE, type StockEntry } from "./_stock-universe.js";
 
 // Password-protected data for srinikitha.com/stock-check.
 //
@@ -164,6 +164,7 @@ async function buildData() {
     fetchedAt: new Date().toISOString(),
     snapshotAt: new Date(cut.at).toISOString(),
     nextSnapshotAt: new Date(cut.next).toISOString(),
+    evLayers: EV_LAYERS,
     companies: out,
   };
   const listed = UNIVERSE.filter((e) => e.exchange !== "Unlisted").length;
