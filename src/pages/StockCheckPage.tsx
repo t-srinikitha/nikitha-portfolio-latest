@@ -33,7 +33,7 @@ interface Company {
   series?: { dates: string[]; closes: number[] };
 }
 
-interface Payload { fetchedAt: string; companies: Company[] }
+interface Payload { fetchedAt: string; snapshotAt?: string; nextSnapshotAt?: string; companies: Company[] }
 
 const API = "/api/stock-check";
 
@@ -46,6 +46,10 @@ const pct = (v?: number | null) =>
   v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1) + "%";
 const fmtDate = (d?: string) =>
   d ? new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
+const fmtStamp = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST"
+    : "—";
 const signClass = (v?: number | null) =>
   v == null || v === 0 ? "" : v > 0 ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400";
 
@@ -263,7 +267,6 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
   const [open, setOpen] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("chg3m");
 
-  const asOf = ok.map((c) => c.asOf!).sort().at(-1);
   const above = ok.filter((c) => (c.vsMa50 ?? 0) >= 0).length;
 
   const sectorRows = useMemo(
@@ -309,7 +312,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         </div>
         <p className="text-sm opacity-60 mt-2 max-w-3xl">
           {all.length} Indian companies across {sectors.length} sectors whose business is shaped by Make in India policies: production-linked
-          incentives, local content rules, import duties and defence indigenisation. Prices are daily closes (NSE, or BSE where marked) as of {fmtDate(asOf)}.
+          incentives, local content rules, import duties and defence indigenisation. Prices (NSE, or BSE where marked) are a daily snapshot taken at <b>{fmtStamp(data.snapshotAt)}</b>; the next one is at {fmtStamp(data.nextSnapshotAt)}.
         </p>
         <p className="text-lg mt-4 max-w-3xl">
           <b>{above}</b> of <b>{ok.length}</b> stocks are above their 50-day average.
@@ -441,7 +444,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
           <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>
           <li><b>50-day average</b> is the mean of the last 50 daily closes. <b>52-week high and low</b> use daily closes, not intraday prices.</li>
-          <li>Prices come from Yahoo Finance, update about every 15 minutes during market hours, and are not adjusted for dividends.</li>
+          <li>Prices come from Yahoo Finance and update once a day at 10:00 AM IST. The latest point is the price at 10:00 AM on the snapshot day; earlier points are final daily closes. So "1 day" compares 10:00 AM today with yesterday's close. A thinly traded stock with no trade before 10:00 AM shows its previous close. Prices are not adjusted for dividends.</li>
           <li>This tracks prices, not value. It is not investment advice.</li>
         </ul>
       </details>

@@ -57,32 +57,73 @@ function setSession(res: VercelResponse, key: string) {
 
 interface Series { dates: string[]; closes: number[] }
 
-async function fetchSeries(e: StockEntry): Promise<Series | null> {
-  if (e.exchange === "Unlisted") return null;
-  const suffix = e.exchange === "BSE" || e.exchange === "BSE SME" ? "BO" : "NS";
-  const ticker = encodeURIComponent(`${e.symbol}.${suffix}`);
+// Prices are a daily snapshot taken at 10:00 AM IST. Every request works out the
+// latest 10:00 AM IST that has passed (the "cutoff") and shows prices as they
+// stood then: final closes for earlier days, plus that morning's 10:00 price.
+// So the page changes once a day, at 10:00 AM IST, with no stored state.
+const IST_MS = 5.5 * 3600e3;
+const SNAPSHOT_HOUR_IST = 10;
+
+function snapshotCutoff(now = Date.now()) {
+  const nowIst = now + IST_MS;
+  let cutIst = Math.floor(nowIst / 864e5) * 864e5 + SNAPSHOT_HOUR_IST * 3600e3;
+  if (cutIst > nowIst) cutIst -= 864e5;
+  return { at: cutIst - IST_MS, date: new Date(cutIst).toISOString().slice(0, 10), next: cutIst - IST_MS + 864e5 };
+}
+
+async function yahoo(ticker: string, query: string) {
   for (const host of ["query1", "query2"]) {
     try {
-      const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${ticker}?range=1y&interval=1d`, {
+      const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${ticker}?${query}`, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; stock-watch/1.0)" },
       });
       if (!r.ok) continue;
       const j: any = await r.json();
       const res = j?.chart?.result?.[0];
-      const ts: number[] = res?.timestamp || [];
-      const cl: (number | null)[] = res?.indicators?.quote?.[0]?.close || [];
-      const offset = (res?.meta?.gmtoffset ?? 19800) * 1000;
-      const dates: string[] = [], closes: number[] = [];
-      ts.forEach((t, i) => {
-        const c = cl[i];
-        if (c == null || !isFinite(c)) return;
-        dates.push(new Date(t * 1000 + offset).toISOString().slice(0, 10));
-        closes.push(Math.round(c * 100) / 100);
-      });
-      if (closes.length) return { dates, closes };
+      if (res) return res;
     } catch { /* try the next host */ }
   }
   return null;
+}
+
+const istDate = (ms: number) => new Date(ms + IST_MS).toISOString().slice(0, 10);
+
+async function fetchSeries(e: StockEntry, cut: ReturnType<typeof snapshotCutoff>): Promise<Series | null> {
+  if (e.exchange === "Unlisted") return null;
+  const suffix = e.exchange === "BSE" || e.exchange === "BSE SME" ? "BO" : "NS";
+  const ticker = encodeURIComponent(`${e.symbol}.${suffix}`);
+  const [daily, intra] = await Promise.all([
+    yahoo(ticker, "range=1y&interval=1d"),
+    yahoo(ticker, "range=5d&interval=5m"),
+  ]);
+  if (!daily) return null;
+
+  // Days before the snapshot day: final daily closes.
+  const dates: string[] = [], closes: number[] = [];
+  const ts: number[] = daily.timestamp || [];
+  const cl: (number | null)[] = daily.indicators?.quote?.[0]?.close || [];
+  ts.forEach((t, i) => {
+    const c = cl[i], d = istDate(t * 1000);
+    if (c == null || !isFinite(c) || d >= cut.date) return;
+    dates.push(d);
+    closes.push(Math.round(c * 100) / 100);
+  });
+
+  // The snapshot day itself: the last 5-minute bar that ended by 10:00 AM IST.
+  if (intra) {
+    const its: number[] = intra.timestamp || [];
+    const icl: (number | null)[] = intra.indicators?.quote?.[0]?.close || [];
+    let price: number | null = null;
+    its.forEach((t, i) => {
+      const c = icl[i];
+      if (c != null && isFinite(c) && istDate(t * 1000) === cut.date && t * 1000 + 300e3 <= cut.at) price = c;
+    });
+    if (price != null) {
+      dates.push(cut.date);
+      closes.push(Math.round(price * 100) / 100);
+    }
+  }
+  return closes.length ? { dates, closes } : null;
 }
 
 function metrics(e: StockEntry, s: Series | null) {
@@ -107,18 +148,27 @@ function metrics(e: StockEntry, s: Series | null) {
   };
 }
 
-let cache: { at: number; body: unknown } | null = null;
+let cache: { cutoff: number; at: number; complete: boolean; body: unknown } | null = null;
 
 async function buildData() {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.body;
+  const cut = snapshotCutoff();
+  // Reuse the snapshot until the next 10:00 AM; if some prices were missing, retry after 15 minutes.
+  if (cache && cache.cutoff === cut.at && (cache.complete || Date.now() - cache.at < CACHE_MS)) return cache.body;
   const out: ReturnType<typeof metrics>[] = [];
   for (let i = 0; i < UNIVERSE.length; i += 10) {
     const chunk = UNIVERSE.slice(i, i + 10);
-    const series = await Promise.all(chunk.map((e) => fetchSeries(e)));
+    const series = await Promise.all(chunk.map((e) => fetchSeries(e, cut)));
     chunk.forEach((e, k) => out.push(metrics(e, series[k])));
   }
-  const body = { fetchedAt: new Date().toISOString(), companies: out };
-  if (out.some((x) => x.ok)) cache = { at: Date.now(), body };
+  const body = {
+    fetchedAt: new Date().toISOString(),
+    snapshotAt: new Date(cut.at).toISOString(),
+    nextSnapshotAt: new Date(cut.next).toISOString(),
+    companies: out,
+  };
+  const listed = UNIVERSE.filter((e) => e.exchange !== "Unlisted").length;
+  const okCount = out.filter((x) => x.ok).length;
+  if (okCount) cache = { cutoff: cut.at, at: Date.now(), complete: okCount === listed, body };
   return body;
 }
 
