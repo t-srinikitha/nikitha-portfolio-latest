@@ -228,8 +228,6 @@ export const UNIVERSE: StockEntry[] = [
     why: "Automotive LED lamps and lighting; moulds its own plastic lenses and reflectors, mostly for two-wheelers." },
   { symbol: "LUMAXIND", company: "Lumax Industries", sector: "Optics & precision plastics", impact: "Tailwind", lever: "PLI Auto, localisation",
     why: "Car and two-wheeler headlamps and tail lamps, including the plastic optics inside them, made in India." },
-  { symbol: "LENSKART", company: "Lenskart Solutions", sector: "Optics & precision plastics", impact: "Mixed", lever: "Local manufacturing",
-    why: "Eyewear brand that makes most of its frames and lenses at its own plant in Bhiwadi, but is mainly a retailer." },
   { symbol: "STLTECH", company: "Sterlite Technologies", sector: "Telecom equipment", impact: "Tailwind", lever: "PLI telecom, trusted sources",
     why: "Optical fibre and cable maker; demand from data centres and fibre networks, with Indian-made fibre favoured." },
 
