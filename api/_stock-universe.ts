@@ -221,6 +221,24 @@ export const UNIVERSE: StockEntry[] = [
     why: "Supplies solar and wind power directly to companies and data centres.",
     ap: "Named among the major investors signing MoUs on day one of the CII summit, Nov 2026." },
 
+  // Optics and precision plastics
+  { symbol: "SHAILY", company: "Shaily Engineering Plastics", sector: "Optics & precision plastics", impact: "Tailwind", lever: "China+1, export manufacturing",
+    why: "Precision injection-moulded plastic parts for global consumer, pharma and electronics brands moving supply out of China." },
+  { symbol: "FIEMIND", company: "Fiem Industries", sector: "Optics & precision plastics", impact: "Tailwind", lever: "PLI Auto, localisation",
+    why: "Automotive LED lamps and lighting; moulds its own plastic lenses and reflectors, mostly for two-wheelers." },
+  { symbol: "LUMAXIND", company: "Lumax Industries", sector: "Optics & precision plastics", impact: "Tailwind", lever: "PLI Auto, localisation",
+    why: "Car and two-wheeler headlamps and tail lamps, including the plastic optics inside them, made in India." },
+  { symbol: "LENSKART", company: "Lenskart Solutions", sector: "Optics & precision plastics", impact: "Mixed", lever: "Local manufacturing",
+    why: "Eyewear brand that makes most of its frames and lenses at its own plant in Bhiwadi, but is mainly a retailer." },
+  { symbol: "STLTECH", company: "Sterlite Technologies", sector: "Telecom equipment", impact: "Tailwind", lever: "PLI telecom, trusted sources",
+    why: "Optical fibre and cable maker; demand from data centres and fibre networks, with Indian-made fibre favoured." },
+
+  // Toys
+  { symbol: "KVTOYS", exchange: "BSE", company: "K. V. Toys India", sector: "Toys", impact: "Tailwind", lever: "Toy quality control order, 70% import duty",
+    why: "Contract maker of plastic and metal toys; quality rules and high duties since 2021 shut out cheap Chinese toys." },
+  { symbol: "DOMS", company: "DOMS Industries", sector: "Toys", impact: "Tailwind", lever: "Toy quality control order, import duties",
+    why: "Stationery and art supplies maker that also owns 30% of toy company ClapJoy; mostly a stationery business." },
+
   { symbol: "TATASTEEL", company: "Tata Steel", sector: "Metals", impact: "Tailwind", lever: "Safeguard duty on steel imports",
     why: "Safeguard duty on cheap imported steel supports domestic prices." },
   { symbol: "JSWSTEEL", company: "JSW Steel", sector: "Metals", impact: "Tailwind", lever: "Safeguard duty on steel imports",
