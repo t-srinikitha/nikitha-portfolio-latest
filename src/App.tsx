@@ -9,6 +9,8 @@ import { Toaster } from "./components/ui/sonner";
 
 // PlasticOptics shares the site theme and header, with its own page navigation.
 const PlasticSite = lazy(() => import("./plastic/PlasticSite"));
+// Password-protected Make in India stock dashboard.
+const StockCheckPage = lazy(() => import("./pages/StockCheckPage"));
 
 // The microsite used to live at /plastic.
 function OldPlasticRedirect() {
@@ -24,6 +26,14 @@ function Portfolio() {
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/climate" element={<ClimatePage />} />
         <Route path="/work-with-me" element={<Navigate to="/" replace />} />
+        <Route
+          path="/stock-check"
+          element={
+            <Suspense fallback={<div className="min-h-screen" />}>
+              <StockCheckPage />
+            </Suspense>
+          }
+        />
       </Routes>
     </Layout>
   );

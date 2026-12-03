@@ -29,11 +29,6 @@
       "source": "/letter-to-self",
       "destination": "https://letter-to-self-t-srinikithas-projects.vercel.app/",
       "permanent": false
-    },
-    {
-      "source": "/stock-check",
-      "destination": "https://claude.ai/artifact/6zTcDu6vHHkVc46QV7eDGQ",
-      "permanent": false
     }
   ],
   "rewrites": [
