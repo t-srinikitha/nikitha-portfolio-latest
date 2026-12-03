@@ -32,10 +32,43 @@ interface Company {
   low?: number;
   position?: string;
   sinceListing?: string | null;
-  series?: { dates: string[]; closes: number[] };
+  series?: Series;
+  nifty?: { chg1m: number | null; chg3m: number | null; chg1y: number | null };
+  fundamentals?: Fundamentals | null;
+  check?: string | null;
 }
 
-interface Payload { fetchedAt: string; snapshotAt?: string; nextSnapshotAt?: string; evLayers?: string[]; companies: Company[] }
+interface Series { dates: string[]; closes: number[] }
+
+interface Fundamentals {
+  marketCap: number | null;
+  pe: number | null;
+  pb: number | null;
+  revenueGrowth: number | null;
+  earningsGrowth: number | null;
+  margin: number | null;
+  roe: number | null;
+  debtToEquity: number | null;
+}
+
+interface Benchmark {
+  id: string;
+  name: string;
+  ok: boolean;
+  chg1m?: number | null;
+  chg3m?: number | null;
+  chg1y?: number | null;
+  series?: Series;
+}
+
+interface Payload {
+  fetchedAt: string;
+  snapshotAt?: string;
+  nextSnapshotAt?: string;
+  evLayers?: string[];
+  benchmarks?: Benchmark[];
+  companies: Company[];
+}
 
 const API = "/api/stock-check";
 
@@ -52,6 +85,27 @@ const fmtStamp = (iso?: string) =>
   iso
     ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST"
     : "—";
+const pts = (v?: number | null) =>
+  v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1) + " pts";
+const times = (v?: number | null) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "×");
+const crore = (v?: number | null) =>
+  v == null ? "—" : "₹" + Math.round(v / 1e7).toLocaleString("en-IN") + " cr";
+const ratio = (v?: number | null) => (v == null ? "—" : v.toFixed(2));
+// Stock return minus the Nifty 50's return over the same days.
+const vsNifty = (c: Company) => (c.chg1y == null || c.nifty?.chg1y == null ? null : c.chg1y - c.nifty.chg1y);
+
+const CHECK_CLASS: Record<string, string> = {
+  Reasonable: "border-green-700/60 text-green-800 dark:border-green-400/60 dark:text-green-300",
+  "Expensive (P/E 60+)": "border-amber-600/60 text-amber-800 dark:border-amber-400/60 dark:text-amber-300",
+  "Loss-making": "border-amber-600/60 text-amber-800 dark:border-amber-400/60 dark:text-amber-300",
+  "Price ahead of profits": "border-red-600/60 text-red-700 dark:border-red-400/60 dark:text-red-300",
+  "Loss-making, price up sharply": "border-red-600/60 text-red-700 dark:border-red-400/60 dark:text-red-300",
+};
+function CheckTag({ v }: { v?: string | null }) {
+  if (!v) return <span className="opacity-40">—</span>;
+  return <span className={`inline-block px-2 py-0.5 text-xs border whitespace-nowrap ${CHECK_CLASS[v] || "border-black/20 dark:border-white/20"}`}>{v}</span>;
+}
+
 const signClass = (v?: number | null) =>
   v == null || v === 0 ? "" : v > 0 ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400";
 
@@ -129,15 +183,27 @@ function PasswordGate({ onUnlock, setupMissing }: { onUnlock: () => void; setupM
 
 // ---- price chart --------------------------------------------------------
 
-function PriceChart({ c }: { c: Company }) {
+function PriceChart({ c, nifty }: { c: Company; nifty?: Series }) {
   const data = useMemo(() => {
     const s = c.series;
     if (!s) return [];
+    // Nifty 50 rebased so it starts at the stock's first price: both lines share one axis.
+    const nMap = new Map<string, number>();
+    nifty?.dates.forEach((d, i) => nMap.set(d, nifty.closes[i]));
+    let base: number | null = null, lastN: number | null = null;
     return s.closes.map((close, i) => {
       const w = i >= 49 ? s.closes.slice(i - 49, i + 1) : null;
-      return { date: s.dates[i], close, ma: w ? Math.round((w.reduce((t, x) => t + x, 0) / 50) * 100) / 100 : null };
+      const n = nMap.get(s.dates[i]) ?? lastN;
+      lastN = n;
+      if (base == null && n != null) base = n / close;
+      return {
+        date: s.dates[i],
+        close,
+        ma: w ? Math.round((w.reduce((t, x) => t + x, 0) / 50) * 100) / 100 : null,
+        nifty: n != null && base ? Math.round((n / base) * 100) / 100 : null,
+      };
     });
-  }, [c]);
+  }, [c, nifty]);
   if (!data.length)
     return <p className="text-sm opacity-60">{c.exchange === "Unlisted" ? "Not listed on an exchange yet, so there is no price history." : "No price history."}</p>;
   return (
@@ -166,8 +232,9 @@ function PriceChart({ c }: { c: Company }) {
             <Tooltip
               contentStyle={{ fontSize: 12, borderRadius: 0, background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", color: "hsl(var(--popover-foreground))" }}
               labelFormatter={(d) => fmtDate(d as string)}
-              formatter={(v: number, name) => [inr(v), name === "close" ? "Close" : "50-day avg"]}
+              formatter={(v: number, name) => [inr(v), name === "close" ? "Close" : name === "ma" ? "50-day avg" : "Nifty 50 (rebased)"]}
             />
+            <Line type="monotone" dataKey="nifty" stroke="currentColor" strokeOpacity={0.35} strokeWidth={1.5} dot={false} isAnimationActive={false} />
             <Line type="monotone" dataKey="ma" stroke="currentColor" strokeOpacity={0.4} strokeDasharray="4 3" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls={false} />
             <Line type="monotone" dataKey="close" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
@@ -176,12 +243,15 @@ function PriceChart({ c }: { c: Company }) {
       <div className="flex gap-4 text-xs opacity-70 mt-2">
         <span className="flex items-center gap-1"><span className="inline-block w-4 border-t-2" style={{ borderColor: "hsl(var(--primary))" }} />Close</span>
         <span className="flex items-center gap-1"><span className="inline-block w-4 border-t-2 border-dashed border-current opacity-50" />50-day average</span>
+        {nifty && <span className="flex items-center gap-1"><span className="inline-block w-4 border-t-2 border-current opacity-35" />Nifty 50, rebased to the same start</span>}
       </div>
     </div>
   );
 }
 
-function Detail({ c }: { c: Company }) {
+function Detail({ c, nifty }: { c: Company; nifty?: Series }) {
+  const f = c.fundamentals;
+  const rel = vsNifty(c);
   return (
     <div className="grid md:grid-cols-3 gap-6 py-4">
       <div className="space-y-3 text-sm">
@@ -196,8 +266,28 @@ function Detail({ c }: { c: Company }) {
           <div><div className="text-xs opacity-60">{c.sinceListing ? "High since listing" : "52-week high"}</div><div className="font-medium tabular-nums">{inr(c.high)}</div></div>
           <div><div className="text-xs opacity-60">{c.sinceListing ? "Low since listing" : "52-week low"}</div><div className="font-medium tabular-nums">{inr(c.low)}</div></div>
         </div>
+        {rel != null && (
+          <p className="text-xs">
+            Over {c.sinceListing ? "its time listed" : "the past year"} it returned <span className={signClass(c.chg1y)}>{pct(c.chg1y)}</span> against{" "}
+            <span className={signClass(c.nifty?.chg1y)}>{pct(c.nifty?.chg1y)}</span> for the Nifty 50:{" "}
+            <b className={signClass(rel)}>{rel >= 0 ? "beat it" : "lagged it"} by {pts(Math.abs(rel)).replace(/^[+−]/, "")}</b>.
+          </p>
+        )}
+        {f && (
+          <div className="pt-2 space-y-2">
+            <div className="flex items-center gap-2 text-xs"><span className="opacity-60">Price check:</span><CheckTag v={c.check} /></div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div><div className="opacity-60">Market cap</div><div className="font-medium tabular-nums">{crore(f.marketCap)}</div></div>
+              <div><div className="opacity-60">P/E</div><div className="font-medium tabular-nums">{f.pe == null ? (f.margin != null && f.margin < 0 ? "Loss" : "—") : times(f.pe)}</div></div>
+              <div><div className="opacity-60">Price / book</div><div className="font-medium tabular-nums">{times(f.pb)}</div></div>
+              <div><div className="opacity-60">Sales growth</div><div className={`font-medium tabular-nums ${signClass(f.revenueGrowth)}`}>{pct(f.revenueGrowth)}</div></div>
+              <div><div className="opacity-60">Profit growth</div><div className={`font-medium tabular-nums ${signClass(f.earningsGrowth)}`}>{pct(f.earningsGrowth)}</div></div>
+              <div><div className="opacity-60">Return on equity</div><div className={`font-medium tabular-nums ${signClass(f.roe)}`}>{pct(f.roe)}</div></div>
+            </div>
+          </div>
+        )}
       </div>
-      <div className="md:col-span-2"><PriceChart c={c} /></div>
+      <div className="md:col-span-2"><PriceChart c={c} nifty={nifty} /></div>
     </div>
   );
 }
@@ -207,13 +297,15 @@ function Detail({ c }: { c: Company }) {
 type Period = "chg1m" | "chg3m" | "chg1y";
 const PERIOD_LABEL: Record<Period, string> = { chg1m: "1 month", chg3m: "3 months", chg1y: "1 year" };
 
-function SectorBars({ rows, period, onPick, active }: {
+function SectorBars({ rows, period, onPick, active, bench }: {
   rows: { sector: string; value: number | null; n: number }[];
   period: Period;
   onPick: (s: string) => void;
   active: string;
+  bench: number | null;
 }) {
-  const max = Math.max(0.01, ...rows.map((r) => Math.abs(r.value ?? 0)));
+  const max = Math.max(0.01, Math.abs(bench ?? 0), ...rows.map((r) => Math.abs(r.value ?? 0)));
+  const benchLeft = bench == null ? null : 50 + (bench / max) * 50;
   return (
     <div className="space-y-1" role="list" aria-label={`Median ${PERIOD_LABEL[period]} return by sector`}>
       {rows.map((r) => {
@@ -224,7 +316,7 @@ function SectorBars({ rows, period, onPick, active }: {
             key={r.sector}
             role="listitem"
             onClick={() => onPick(active === r.sector ? "All" : r.sector)}
-            title={`${r.sector}: median ${pct(r.value)} over ${PERIOD_LABEL[period]}, ${r.n} stocks`}
+            title={`${r.sector}: median ${pct(r.value)} over ${PERIOD_LABEL[period]}, ${r.n} stocks${bench != null ? ` (Nifty 50 ${pct(bench)})` : ""}`}
             className={`w-full grid grid-cols-[minmax(0,11rem)_1fr_4rem] sm:grid-cols-[13rem_1fr_4.5rem] items-center gap-2 text-left text-xs sm:text-sm py-1 px-1 hover:bg-black/5 dark:hover:bg-white/5 ${active === r.sector ? "bg-black/5 dark:bg-white/10" : ""}`}
           >
             <span className="truncate">{r.sector} <span className="opacity-50">({r.n})</span></span>
@@ -234,6 +326,9 @@ function SectorBars({ rows, period, onPick, active }: {
                 className={`absolute top-0.5 bottom-0.5 ${pos ? "bg-green-700/70 dark:bg-green-400/70 rounded-r" : "bg-red-600/70 dark:bg-red-400/70 rounded-l"}`}
                 style={pos ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }}
               />
+              {benchLeft != null && (
+                <span className="absolute -top-1 -bottom-1 border-l-2 border-dashed border-black/70 dark:border-white/70" style={{ left: `${benchLeft}%` }} />
+              )}
             </span>
             <span className={`text-right tabular-nums ${signClass(r.value)}`}>{pct(r.value)}</span>
           </button>
@@ -245,18 +340,60 @@ function SectorBars({ rows, period, onPick, active }: {
 
 // ---- table --------------------------------------------------------------
 
-type SortKey = "company" | "sector" | "impact" | "last" | "chg1d" | "chg1m" | "chg1y" | "vsMa50" | "offHigh";
-const COLUMNS: { key: SortKey; label: string; left?: boolean }[] = [
-  { key: "company", label: "Company", left: true },
-  { key: "sector", label: "Sector", left: true },
-  { key: "impact", label: "Make in India effect", left: true },
-  { key: "last", label: "Last (₹)" },
-  { key: "chg1d", label: "1 day" },
-  { key: "chg1m", label: "1 month" },
-  { key: "chg1y", label: "1 year" },
-  { key: "vsMa50", label: "vs 50-day avg" },
-  { key: "offHigh", label: "From 52-wk high" },
+type View = "price" | "business";
+
+interface Col {
+  key: string;
+  label: string;
+  left?: boolean;
+  title?: string;
+  get: (c: Company) => number | string | null | undefined;
+  cell: (c: Company) => React.ReactNode;
+  cls?: (c: Company) => string;
+}
+
+const BASE_COLS: Col[] = [
+  { key: "company", label: "Company", left: true, get: (c) => c.company, cell: () => null },
+  { key: "sector", label: "Sector", left: true, get: (c) => c.sector, cell: (c) => c.sector },
+  { key: "impact", label: "Make in India effect", left: true, get: (c) => c.impact, cell: () => null },
 ];
+
+const yearCell = (c: Company) => (
+  <span title={c.sinceListing ? `Since listing on ${fmtDate(c.sinceListing)}` : undefined}>
+    {pct(c.chg1y)}{c.sinceListing ? "†" : ""}
+  </span>
+);
+
+const PRICE_COLS: Col[] = [
+  { key: "last", label: "Last (₹)", get: (c) => c.last, cell: (c) => num(c.last) },
+  { key: "chg1d", label: "1 day", get: (c) => c.chg1d, cell: (c) => pct(c.chg1d), cls: (c) => signClass(c.chg1d) },
+  { key: "chg1m", label: "1 month", get: (c) => c.chg1m, cell: (c) => pct(c.chg1m), cls: (c) => signClass(c.chg1m) },
+  { key: "chg1y", label: "1 year", get: (c) => c.chg1y, cell: yearCell, cls: (c) => signClass(c.chg1y) },
+  { key: "vsNifty", label: "1 yr vs Nifty 50", title: "1-year return minus the Nifty 50's return over the same days, in percentage points",
+    get: vsNifty, cell: (c) => pts(vsNifty(c)), cls: (c) => signClass(vsNifty(c)) },
+  { key: "vsMa50", label: "vs 50-day avg", get: (c) => c.vsMa50, cell: (c) => pct(c.vsMa50), cls: (c) => signClass(c.vsMa50) },
+  { key: "offHigh", label: "From 52-wk high", get: (c) => c.offHigh, cell: (c) => pct(c.offHigh) },
+];
+
+const fv = (k: keyof Fundamentals) => (c: Company) => c.fundamentals?.[k] ?? null;
+const BUSINESS_COLS: Col[] = [
+  { key: "mcap", label: "Market cap", get: fv("marketCap"), cell: (c) => crore(c.fundamentals?.marketCap) },
+  { key: "pe", label: "P/E", title: "Share price divided by earnings per share over the last 12 months",
+    get: fv("pe"), cell: (c) => (c.fundamentals?.pe == null && (c.fundamentals?.margin ?? 0) < 0 ? "Loss" : times(c.fundamentals?.pe)) },
+  { key: "pb", label: "P/B", title: "Share price divided by book value per share", get: fv("pb"), cell: (c) => times(c.fundamentals?.pb) },
+  { key: "revg", label: "Sales growth", title: "Latest quarter's revenue vs the same quarter a year earlier",
+    get: fv("revenueGrowth"), cell: (c) => pct(c.fundamentals?.revenueGrowth), cls: (c) => signClass(c.fundamentals?.revenueGrowth) },
+  { key: "epsg", label: "Profit growth", title: "Latest quarter's earnings vs the same quarter a year earlier",
+    get: fv("earningsGrowth"), cell: (c) => pct(c.fundamentals?.earningsGrowth), cls: (c) => signClass(c.fundamentals?.earningsGrowth) },
+  { key: "margin", label: "Net margin", get: fv("margin"), cell: (c) => pct(c.fundamentals?.margin), cls: (c) => signClass(c.fundamentals?.margin) },
+  { key: "roe", label: "ROE", title: "Return on equity: yearly profit as a share of shareholders' money",
+    get: fv("roe"), cell: (c) => pct(c.fundamentals?.roe), cls: (c) => signClass(c.fundamentals?.roe) },
+  { key: "de", label: "Debt / equity", title: "Total debt divided by shareholders' equity", get: fv("debtToEquity"), cell: (c) => ratio(c.fundamentals?.debtToEquity) },
+  { key: "chg1y", label: "1 year", get: (c) => c.chg1y, cell: yearCell, cls: (c) => signClass(c.chg1y) },
+  { key: "check", label: "Price check", left: true, get: (c) => c.check, cell: (c) => <CheckTag v={c.check} /> },
+];
+
+const ALL_COLS = [...BASE_COLS, ...PRICE_COLS, ...BUSINESS_COLS];
 
 function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) {
   const all = data.companies;
@@ -269,7 +406,12 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
   const [evOnly, setEvOnly] = useState(false);
   const [apOnly, setApOnly] = useState(false);
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "chg1y", dir: -1 });
+  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "chg1y", dir: -1 });
+  const [view, setView] = useState<View>("price");
+  const COLUMNS = [...BASE_COLS, ...(view === "price" ? PRICE_COLS : BUSINESS_COLS)];
+  const niftyB = data.benchmarks?.find((b) => b.id === "nifty50" && b.ok);
+  const beat = ok.filter((c) => { const r = vsNifty(c); return r != null && r > 0; }).length;
+  const compared = ok.filter((c) => vsNifty(c) != null).length;
   const [open, setOpen] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("chg3m");
 
@@ -299,8 +441,9 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         (!apOnly || c.ap) &&
         (!needle || c.company.toLowerCase().includes(needle) || c.symbol.toLowerCase().includes(needle)),
     );
+    const get = (ALL_COLS.find((col) => col.key === sort.key) || PRICE_COLS[3]).get;
     return list.sort((a, b) => {
-      const x = a[sort.key] as any, y = b[sort.key] as any;
+      const x = get(a) as any, y = get(b) as any;
       if (x == null && y == null) return 0;
       if (x == null) return 1;
       if (y == null) return -1;
@@ -345,11 +488,26 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           incentives, local content rules, import duties and defence indigenisation. Prices (NSE, or BSE where marked) are a daily snapshot taken at <b>{fmtStamp(data.snapshotAt)}</b>; the next one is at {fmtStamp(data.nextSnapshotAt)}.
         </p>
         <p className="text-lg mt-4 max-w-3xl">
-          <b>{above}</b> of <b>{ok.length}</b> stocks are above their 50-day average.
+          {compared > 0 && niftyB && (
+            <><b>{beat}</b> of <b>{compared}</b> stocks beat the Nifty 50 over the past year (Nifty <span className={signClass(niftyB.chg1y)}>{pct(niftyB.chg1y)}</span>). </>
+          )}
+          <b>{above}</b> of <b>{ok.length}</b> are above their 50-day average.
           {best && worst && best !== worst && (
             <> Over {PERIOD_LABEL[period]}, <b>{best.sector}</b> has done best (median <span className={signClass(best.value)}>{pct(best.value)}</span>) and <b>{worst.sector}</b> worst (<span className={signClass(worst.value)}>{pct(worst.value)}</span>).</>
           )}
         </p>
+        {data.benchmarks && data.benchmarks.some((b) => b.ok) && (
+          <div id="benchmarks" className="flex flex-wrap gap-x-8 gap-y-2 mt-4 text-sm">
+            {data.benchmarks.filter((b) => b.ok).map((b) => (
+              <div key={b.id}>
+                <span className="font-medium">{b.name}</span>
+                <span className="text-xs opacity-60 ml-2">1 mo</span> <span className={`tabular-nums ${signClass(b.chg1m)}`}>{pct(b.chg1m)}</span>
+                <span className="text-xs opacity-60 ml-2">3 mo</span> <span className={`tabular-nums ${signClass(b.chg3m)}`}>{pct(b.chg3m)}</span>
+                <span className="text-xs opacity-60 ml-2">1 yr</span> <span className={`tabular-nums ${signClass(b.chg1y)}`}>{pct(b.chg1y)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </header>
 
       {evGroups.length > 0 && (
@@ -392,7 +550,10 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="font-medium">Median return by sector</h2>
-            <p className="text-xs opacity-60">Click a sector to filter the table.</p>
+            <p className="text-xs opacity-60">
+              Click a sector to filter the table.
+              {niftyB && niftyB[period] != null && <> Dashed line: Nifty 50 ({pct(niftyB[period])}). Bars right of it beat the market.</>}
+            </p>
           </div>
           <div className="flex gap-1">
             {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
@@ -400,7 +561,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
             ))}
           </div>
         </div>
-        <SectorBars rows={sectorRows} period={period} onPick={setSector} active={sector} />
+        <SectorBars rows={sectorRows} period={period} onPick={setSector} active={sector} bench={niftyB?.[period] ?? null} />
       </section>
 
       <section id="watchlist" className="space-y-4">
@@ -428,7 +589,16 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
             className="px-2 py-1 text-xs bg-transparent border border-black/20 dark:border-white/20 w-full sm:w-56 sm:ml-auto"
           />
         </div>
-        <p className="text-xs opacity-60">Showing {rows.length} of {all.length}. Click a row for the price chart and why it is on the list.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs opacity-60">Showing {rows.length} of {all.length}. Click a row for the price chart and why it is on the list.</p>
+          <div className="flex gap-1" role="tablist" aria-label="Table view">
+            <button role="tab" aria-selected={view === "price"} onClick={() => setView("price")} className={chip(view === "price")}>Price vs market</button>
+            <button role="tab" aria-selected={view === "business"} onClick={() => setView("business")} className={chip(view === "business")}>Business & valuation</button>
+          </div>
+        </div>
+        {view === "business" && (
+          <p className="text-xs opacity-60">From each company's latest reported results. Growth compares the latest quarter with the same quarter a year earlier. "Price check" flags where the share price may have run ahead of the business; see the notes below.</p>
+        )}
 
         <div className="overflow-x-auto border border-black/20 dark:border-white/20">
           <table className="w-full text-sm tabular-nums">
@@ -439,6 +609,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                     key={col.key}
                     aria-sort={sort.key === col.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
                     className={`px-3 py-2 text-xs font-medium opacity-70 whitespace-nowrap ${col.left ? "text-left" : "text-right"}`}
+                    title={col.title}
                   >
                     <button
                       onClick={() => setSort((s) => ({ key: col.key, dir: s.key === col.key ? (s.dir === 1 ? -1 : 1) : col.left ? 1 : -1 }))}
@@ -472,27 +643,22 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                     <td className="px-3 py-2 text-left">
                       <span className={`inline-block px-2 py-0.5 text-xs border ${IMPACT_CLASS[c.impact]}`}>{c.impact}</span>
                     </td>
-                    {c.ok ? (
-                      <>
-                        <td className="px-3 py-2 text-right">{num(c.last)}</td>
-                        <td className={`px-3 py-2 text-right ${signClass(c.chg1d)}`}>{pct(c.chg1d)}</td>
-                        <td className={`px-3 py-2 text-right ${signClass(c.chg1m)}`}>{pct(c.chg1m)}</td>
-                        <td className={`px-3 py-2 text-right ${signClass(c.chg1y)}`} title={c.sinceListing ? `Since listing on ${fmtDate(c.sinceListing)}` : undefined}>
-                          {pct(c.chg1y)}{c.sinceListing ? "†" : ""}
+                    {c.ok || (view === "business" && c.fundamentals) ? (
+                      COLUMNS.slice(3).map((col) => (
+                        <td key={col.key} className={`px-3 py-2 ${col.left ? "text-left" : "text-right"} ${col.cls ? col.cls(c) : ""}`}>
+                          {col.cell(c)}
                         </td>
-                        <td className={`px-3 py-2 text-right ${signClass(c.vsMa50)}`}>{pct(c.vsMa50)}</td>
-                        <td className="px-3 py-2 text-right">{pct(c.offHigh)}</td>
-                      </>
+                      ))
                     ) : (
-                      <td colSpan={6} className="px-3 py-2 text-right text-xs opacity-60">
-                        {c.exchange === "Unlisted" ? "Not listed yet: IPO filed" : "Price unavailable right now"}
+                      <td colSpan={COLUMNS.length - 3} className="px-3 py-2 text-right text-xs opacity-60">
+                        {c.exchange === "Unlisted" ? "Not listed yet: IPO filed" : "Data unavailable right now"}
                       </td>
                     )}
                   </tr>
                   {open === c.symbol && (
                     <tr className="border-b border-black/10 dark:border-white/10">
                       <td colSpan={COLUMNS.length} className="px-3">
-                        <Detail c={c} />
+                        <Detail c={c} nifty={niftyB?.series} />
                       </td>
                     </tr>
                   )}
@@ -513,11 +679,14 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <li><b>EV deep tech</b> groups companies by the layer of the EV supply chain they work on. Rare-earth magnets matter because EV motors use them and India imports almost all of them from China.</li>
           <li><b>Andhra Pradesh projects</b> are listed companies with a factory or project agreed with the state (investment board approvals, MoUs at the CII Partnership Summit), from news reports. An MoU is a stated intent, not a finished plant.</li>
           <li><b>Tesla suppliers</b> are the original list, with Tesla exposure judged from press reports; no company discloses its Tesla revenue.</li>
+          <li><b>1 yr vs Nifty 50</b> is the stock's return minus the Nifty 50's return over the same days, in percentage points. Smaller companies are also worth comparing with the Nifty Smallcap 250 shown at the top.</li>
+          <li><b>Business figures</b> (market cap, P/E, growth, margins, ROE, debt) come from Yahoo Finance and can lag the latest results by a few weeks. Quarterly growth swings a lot, so check the company's results before relying on one quarter.</li>
+          <li><b>Price check</b> is a simple rule, not a verdict. "Loss-making": the company lost money over the last year. "Price ahead of profits": the share price rose more than 50% in a year while profits grew less than half as fast. "Expensive": P/E of 60 or more. "Reasonable": P/E of 20 or less with profits growing. Blank: none of these apply or data is missing.</li>
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
           <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>
           <li><b>50-day average</b> is the mean of the last 50 daily closes. <b>52-week high and low</b> use daily closes, not intraday prices.</li>
           <li>Prices come from Yahoo Finance and update once a day at 10:00 AM IST. The latest point is the price at 10:00 AM on the snapshot day; earlier points are final daily closes. So "1 day" compares 10:00 AM today with yesterday's close. A thinly traded stock with no trade before 10:00 AM shows its previous close. Prices are not adjusted for dividends.</li>
-          <li>This tracks prices, not value. It is not investment advice.</li>
+          <li>This is a research aid, not investment advice.</li>
         </ul>
       </details>
     </div>
