@@ -36,7 +36,10 @@ interface Company {
   nifty?: { chg1m: number | null; chg3m: number | null; chg1y: number | null };
   fundamentals?: Fundamentals | null;
   check?: string | null;
+  flags?: Flag[];
 }
+
+interface Flag { level: "high" | "watch"; kind: "news" | "financial"; text: string }
 
 interface Series { dates: string[]; closes: number[] }
 
@@ -104,6 +107,19 @@ const CHECK_CLASS: Record<string, string> = {
 function CheckTag({ v }: { v?: string | null }) {
   if (!v) return <span className="opacity-40">—</span>;
   return <span className={`inline-block px-2 py-0.5 text-xs border whitespace-nowrap ${CHECK_CLASS[v] || "border-black/20 dark:border-white/20"}`}>{v}</span>;
+}
+
+function FlagBadge({ flags }: { flags?: Flag[] }) {
+  if (!flags?.length) return null;
+  const high = flags.some((f) => f.level === "high");
+  return (
+    <span
+      className={`ml-1 whitespace-nowrap ${high ? "text-red-600 dark:text-red-400" : "text-amber-700 dark:text-amber-300"}`}
+      title={flags.map((f) => f.text).join("\n")}
+    >
+      · ⚑ {flags.length} red flag{flags.length > 1 ? "s" : ""}
+    </span>
+  );
 }
 
 const signClass = (v?: number | null) =>
@@ -255,6 +271,21 @@ function Detail({ c, nifty }: { c: Company; nifty?: Series }) {
   return (
     <div className="grid md:grid-cols-3 gap-6 py-4">
       <div className="space-y-3 text-sm">
+        {c.flags && c.flags.length > 0 && (
+          <div className="border border-red-600/40 dark:border-red-400/40 p-3 space-y-1">
+            <div className="text-xs font-medium text-red-700 dark:text-red-300">⚑ Red flags</div>
+            <ul className="space-y-1 text-xs">
+              {c.flags.map((f, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className={`shrink-0 px-1 border text-[10px] uppercase tracking-wide ${f.level === "high" ? "border-red-600/60 text-red-700 dark:border-red-400/60 dark:text-red-300" : "border-amber-600/60 text-amber-800 dark:border-amber-400/60 dark:text-amber-300"}`}>
+                    {f.level === "high" ? "Serious" : "Watch"}
+                  </span>
+                  <span><span className="opacity-60">{f.kind === "news" ? "News: " : "Figures: "}</span>{f.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p>{c.why}</p>
         <p><span className="opacity-60">Policy lever: </span>{c.lever}</p>
         {c.sinceListing && <p className="opacity-70">Trading since {fmtDate(c.sinceListing)}, so the 1-year return and the high and low cover only that period.</p>}
@@ -405,6 +436,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
   const [teslaOnly, setTeslaOnly] = useState(false);
   const [evOnly, setEvOnly] = useState(false);
   const [apOnly, setApOnly] = useState(false);
+  const [flagFilter, setFlagFilter] = useState<"all" | "flagged" | "clean">("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "chg1y", dir: -1 });
   const [view, setView] = useState<View>("price");
@@ -439,6 +471,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
         (!teslaOnly || c.tesla) &&
         (!evOnly || c.evLayer) &&
         (!apOnly || c.ap) &&
+        (flagFilter === "all" || (flagFilter === "flagged" ? !!c.flags?.length : !c.flags?.length)) &&
         (!needle || c.company.toLowerCase().includes(needle) || c.symbol.toLowerCase().includes(needle)),
     );
     const get = (ALL_COLS.find((col) => col.key === sort.key) || PRICE_COLS[3]).get;
@@ -449,7 +482,9 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
       if (y == null) return -1;
       return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [all, sector, impact, teslaOnly, evOnly, apOnly, q, sort]);
+  }, [all, sector, impact, teslaOnly, evOnly, apOnly, flagFilter, q, sort]);
+  const flaggedCount = all.filter((c) => c.flags?.length).length;
+  const seriousCount = all.filter((c) => c.flags?.some((f) => f.level === "high")).length;
 
   const evGroups = useMemo(
     () =>
@@ -468,6 +503,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
     setImpact("All");
     setTeslaOnly(false);
     setApOnly(false);
+    setFlagFilter("all");
     setQ("");
     setOpen(sym);
     requestAnimationFrame(() => document.getElementById(`row-${sym}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -492,6 +528,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
             <><b>{beat}</b> of <b>{compared}</b> stocks beat the Nifty 50 over the past year (Nifty <span className={signClass(niftyB.chg1y)}>{pct(niftyB.chg1y)}</span>). </>
           )}
           <b>{above}</b> of <b>{ok.length}</b> are above their 50-day average.
+          {seriousCount > 0 && <> <span className="text-red-600 dark:text-red-400">⚑ {seriousCount}</span> have serious red flags.</>}
           {best && worst && best !== worst && (
             <> Over {PERIOD_LABEL[period]}, <b>{best.sector}</b> has done best (median <span className={signClass(best.value)}>{pct(best.value)}</span>) and <b>{worst.sector}</b> worst (<span className={signClass(worst.value)}>{pct(worst.value)}</span>).</>
           )}
@@ -581,6 +618,8 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <button onClick={() => setEvOnly(!evOnly)} className={chip(evOnly)} aria-pressed={evOnly}>EV deep tech</button>
           <button onClick={() => setApOnly(!apOnly)} className={chip(apOnly)} aria-pressed={apOnly}>Andhra Pradesh projects</button>
           <button onClick={() => setTeslaOnly(!teslaOnly)} className={chip(teslaOnly)} aria-pressed={teslaOnly}>Tesla suppliers</button>
+          <button onClick={() => setFlagFilter(flagFilter === "flagged" ? "all" : "flagged")} className={chip(flagFilter === "flagged")} aria-pressed={flagFilter === "flagged"}>⚑ Red flags ({flaggedCount})</button>
+          <button onClick={() => setFlagFilter(flagFilter === "clean" ? "all" : "clean")} className={chip(flagFilter === "clean")} aria-pressed={flagFilter === "clean"}>No red flags</button>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -637,6 +676,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
                         {c.exchange && c.exchange !== "NSE" && c.exchange !== "Unlisted" ? ` · ${c.exchange}` : ""}
                         {c.ap ? " · AP project" : ""}
                         {c.tesla ? " · Tesla supplier" : ""}
+                        <FlagBadge flags={c.flags} />
                       </div>
                     </td>
                     <td className="px-3 py-2 text-left whitespace-nowrap text-xs">{c.sector}</td>
@@ -682,6 +722,7 @@ function Dashboard({ data, onLogout }: { data: Payload; onLogout: () => void }) 
           <li><b>1 yr vs Nifty 50</b> is the stock's return minus the Nifty 50's return over the same days, in percentage points. Smaller companies are also worth comparing with the Nifty Smallcap 250 shown at the top.</li>
           <li><b>Business figures</b> (market cap, P/E, growth, margins, ROE, debt) come from Yahoo Finance and can lag the latest results by a few weeks. Quarterly growth swings a lot, so check the company's results before relying on one quarter.</li>
           <li><b>Price check</b> is a simple rule, not a verdict. "Loss-making": the company lost money over the last year. "Price ahead of profits": the share price rose more than 50% in a year while profits grew less than half as fast. "Expensive": P/E of 60 or more. "Reasonable": P/E of 20 or less with profits growing. Blank: none of these apply or data is missing.</li>
+          <li><b>Red flags</b> come from two places. News: governance, legal or business problems from press reports (checked Dec 2026, not a full audit). Figures: losing money, debt above shareholders' equity, or profit down more than 30% in the latest quarter. "Serious" marks the bigger risks (major investigations, insolvency petitions, losses over 20% of sales, debt over twice equity); "Watch" marks the rest. Promoter share pledges and auditor changes are not covered.</li>
           <li><b>Sector bars</b> show the median return of the stocks in each sector, so one outlier does not dominate.</li>
           <li><b>†</b> marks a stock listed less than a year ago: its "1 year" return runs from its first trading day. Companies marked "Not listed" have filed for an IPO and have no price yet.</li>
           <li><b>50-day average</b> is the mean of the last 50 daily closes. <b>52-week high and low</b> use daily closes, not intraday prices.</li>

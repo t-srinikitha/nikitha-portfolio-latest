@@ -17,6 +17,10 @@ export interface StockEntry {
   tesla?: { link: string; exposure: "High" | "Medium" | "Low" | "Negligible" | "None (buyer)" };
   evLayer?: EvLayer; // set for deep-tech companies in the EV supply chain
   ap?: string; // factory or project agreed with the Andhra Pradesh government, from news reports
+  // Governance, legal or business problems from news reports. "high" is serious; "watch" is worth tracking.
+  // Financial red flags (losses, debt, falling profits) are worked out from the data in stock-check.ts.
+  news?: { level: "high" | "watch"; text: string }[];
+  debtNote?: string; // context shown with a high-debt flag
 }
 
 // Layers of the EV supply chain, from raw materials to software.
@@ -33,7 +37,7 @@ export type EvLayer = (typeof EV_LAYERS)[number];
 
 export const UNIVERSE: StockEntry[] = [
   // EV and auto components
-  { symbol: "SONACOMS", evLayer: "Motors & drivetrain", company: "Sona BLW (Sona Comstar)", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
+  { symbol: "SONACOMS", news: [{ level: "watch", text: "Family dispute over control since chairman Sunjay Kapur died in June 2025; his will and the family trust that controls the company are contested in court." }], evLayer: "Motors & drivetrain", company: "Sona BLW (Sona Comstar)", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
     why: "Driveline and EV motor maker approved under PLI Auto; called the largest Indian supplier to Tesla.",
     tesla: { link: "Differentials, driveline forgings", exposure: "High" } },
   { symbol: "VARROC", company: "Varroc Engineering", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, localisation",
@@ -56,11 +60,11 @@ export const UNIVERSE: StockEntry[] = [
     tesla: { link: "Listed in Bloomberg supplier database", exposure: "Negligible" } },
   { symbol: "UNOMINDA", evLayer: "Motors & drivetrain", company: "Uno Minda", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto, EV push",
     why: "Switches, lighting and EV components; PLI Auto beneficiary with new EV parts plants." },
-  { symbol: "M&M", company: "Mahindra & Mahindra", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto (EV), import duty",
+  { symbol: "M&M", debtNote: "mostly the borrowing of its lending arm, Mahindra Finance, which is normal for that business", company: "Mahindra & Mahindra", sector: "EV & auto components", impact: "Tailwind", lever: "PLI Auto (EV), import duty",
     why: "PLI-approved EV maker; high duties on imported cars protect its SUV and EV range." },
   { symbol: "TMPV", company: "Tata Motors Passenger Vehicles", sector: "EV & auto components", impact: "Mixed", lever: "PLI Auto (EV), EV import policy",
     why: "PLI-approved EV leader, but lower duties for foreign EV makers investing in India add competition." },
-  { symbol: "OLAELEC", evLayer: "Cells & packs", company: "Ola Electric", sector: "EV & auto components", impact: "Mixed", lever: "PLI ACC battery, PLI Auto",
+  { symbol: "OLAELEC", news: [{ level: "high", text: "Electric scooter market share fell from 22% (Apr 2025) to about 5% (Mar 2026); FY26 revenue halved." }, { level: "high", text: "Suppliers have filed insolvency petitions over unpaid dues; the company is contesting them." }, { level: "high", text: "Settled with SEBI over an April 2026 notice about its earlier disclosures." }, { level: "watch", text: "Downgraded by ICRA and Goldman Sachs, which say it may need to raise money within 12–18 months." }], evLayer: "Cells & packs", company: "Ola Electric", sector: "EV & auto components", impact: "Mixed", lever: "PLI ACC battery, PLI Auto",
     why: "Holds PLI awards for cells and scooters, but faces execution and demand problems." },
   { symbol: "ATHERENERG", evLayer: "EV makers (in-house tech)", company: "Ather Energy", sector: "EV & auto components", impact: "Tailwind", lever: "PM E-DRIVE, PLI Auto",
     why: "Electric scooter maker that designs its own battery packs, motor controllers and software in India." },
@@ -93,7 +97,7 @@ export const UNIVERSE: StockEntry[] = [
   // Electronics manufacturing
   { symbol: "DIXON", ap: "AIL Dixon Technologies signed a ₹450 crore investment at the CII Partnership Summit, Nov 2026.", company: "Dixon Technologies", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI mobiles, ECMS",
     why: "Largest contract maker of phones and TVs in India; the clearest PLI beneficiary." },
-  { symbol: "KAYNES", evLayer: "Power electronics & chips", company: "Kaynes Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, ISM (OSAT)",
+  { symbol: "KAYNES", news: [{ level: "high", text: "Dec 2025: a Kotak report flagged gaps in its disclosure of deals with group companies; the stock fell 27% in six days." }, { level: "high", text: "Nov 2026: the auditor reportedly qualified its review of the latest results, and the stock fell 20% (single report, not confirmed in filings)." }], evLayer: "Power electronics & chips", company: "Kaynes Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, ISM (OSAT)",
     why: "Electronics manufacturing services and an approved chip assembly (OSAT) plant in Gujarat." },
   { symbol: "SYRMA", ap: "Plans a ₹1,800 crore printed circuit board and laminate plant at Naidupeta, Tirupati district.", company: "Syrma SGS Technology", sector: "Electronics manufacturing", impact: "Tailwind", lever: "ECMS, PLI IT hardware",
     why: "Contract electronics maker expanding into components under the component scheme." },
@@ -150,7 +154,7 @@ export const UNIVERSE: StockEntry[] = [
     why: "Drone import ban protects it, but orders have been lumpy and competition is rising." },
 
   // Solar and renewables
-  { symbol: "WAAREEENER", ap: "Signed for a ₹10,000 crore investment (about 1,000 jobs) at the CII Partnership Summit, Visakhapatnam, Nov 2026.", company: "Waaree Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM, duty on imported modules, PLI solar",
+  { symbol: "WAAREEENER", news: [{ level: "high", text: "June 2026: US customs ruled it evaded US anti-dumping duties by labelling cells from Vietnam and Malaysia as Indian; duty deposits up to 271% on affected products. Waaree is contesting it." }], ap: "Signed for a ₹10,000 crore investment (about 1,000 jobs) at the CII Partnership Summit, Visakhapatnam, Nov 2026.", company: "Waaree Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM, duty on imported modules, PLI solar",
     why: "Largest Indian module maker; local content rules shut out Chinese modules from many projects." },
   { symbol: "PREMIERENE", company: "Premier Energies", sector: "Solar & renewables", impact: "Tailwind", lever: "ALMM cells, PLI solar",
     why: "Integrated cell and module maker; gains as local content rules extend to cells." },
@@ -205,7 +209,7 @@ export const UNIVERSE: StockEntry[] = [
   { symbol: "RELIANCE", company: "Reliance Industries", sector: "Conglomerates", impact: "Tailwind", lever: "PLI ACC battery, PLI solar",
     why: "Building solar module, cell and battery gigafactories under PLI, plus AI data centres.",
     ap: "₹1.08 lakh crore data centre in Visakhapatnam and a ₹51,000 crore solar and battery project in Sri Sathya Sai district (SIPB, May 2026); about ₹2.73 lakh crore committed in East Godavari at the CII summit, Nov 2026." },
-  { symbol: "ADANIENT", company: "Adani Enterprises", sector: "Conglomerates", impact: "Mixed", lever: "PLI solar, data centres",
+  { symbol: "ADANIENT", news: [{ level: "watch", text: "US bribery case: settled with the SEC for $18M in May 2026 without admitting wrongdoing; the criminal case was dropped." }], company: "Adani Enterprises", sector: "Conglomerates", impact: "Mixed", lever: "PLI solar, data centres",
     why: "Owns Mundra Solar, India's largest approved solar cell capacity, inside a wider conglomerate.",
     ap: "Partner in the Google AI data centre in Visakhapatnam through AdaniConneX; named among large investors at the state board's Nov 2026 meeting." },
   { symbol: "LGEINDIA", company: "LG Electronics India", sector: "Electronics manufacturing", impact: "Tailwind", lever: "PLI white goods, localisation",

@@ -219,10 +219,28 @@ function valuationCheck(chg1y: number | null, f: Fundamentals | null) {
   return null;
 }
 
+// Red flags: news-based ones from the company list, plus ones worked out from the figures.
+type Flag = { level: "high" | "watch"; kind: "news" | "financial"; text: string };
+
+function redFlags(e: StockEntry, f: Fundamentals | null): Flag[] {
+  const out: Flag[] = (e.news || []).map((n) => ({ ...n, kind: "news" as const }));
+  if (!f) return out;
+  const p = (v: number) => Math.round(Math.abs(v) * 100);
+  if (f.margin != null && f.margin < 0)
+    out.push({ level: f.margin < -0.2 ? "high" : "watch", kind: "financial", text: `Losing money: net margin −${p(f.margin)}% over the last 12 months.` });
+  if (f.debtToEquity != null && f.debtToEquity > 1)
+    out.push({ level: f.debtToEquity > 2 ? "high" : "watch", kind: "financial",
+      text: `Debt is ${f.debtToEquity.toFixed(2)}× shareholders' equity${e.debtNote ? ` (${e.debtNote})` : ""}.` });
+  if (f.earningsGrowth != null && f.earningsGrowth < -0.3)
+    out.push({ level: "watch", kind: "financial", text: `Profit down ${p(f.earningsGrowth)}% in the latest quarter vs a year earlier.` });
+  return out;
+}
+
 // ---- assemble ---------------------------------------------------------------
 
 function metrics(e: StockEntry, s: Series | null, nifty: Series | null, f: Fundamentals | null) {
-  if (!s || !s.closes.length) return { ...e, ok: false as const, fundamentals: f };
+  const flags = redFlags(e, f);
+  if (!s || !s.closes.length) return { ...e, ok: false as const, fundamentals: f, flags };
   const c = s.closes, n = c.length, last = c[n - 1];
   const back = (k: number) => (n > k ? c[n - 1 - k] : null);
   const dateBack = (k: number) => (n > k ? s.dates[n - 1 - k] : null);
@@ -246,6 +264,7 @@ function metrics(e: StockEntry, s: Series | null, nifty: Series | null, f: Funda
     sinceListing: n < 240 ? s.dates[0] : null,
     fundamentals: f,
     check: valuationCheck(chg1y, f),
+    flags,
     series: s,
   };
 }
