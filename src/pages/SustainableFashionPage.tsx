@@ -13,6 +13,8 @@ interface Entry {
   tier: Tier;
   category: Category;
   url?: string;
+  ig?: string;
+  small?: boolean;
 }
 
 const TIERS: { key: Tier; label: string; range: string }[] = [
@@ -55,7 +57,7 @@ const CATEGORIES: { key: Category; label: string; intro: string }[] = [
   },
 ];
 
-const ENTRIES: Entry[] = [
+const BASE_ENTRIES: Entry[] = [
   // Sarees and handloom
   { name: "Akashlina", region: "West Bengal", note: "Gamchha sarees, blouses and dresses, Jamdani, and Bandhni on handspun cotton. Sarees mostly ₹1,900 – ₹2,600.", tier: "mid", category: "sarees", url: "https://akashlinaonlinestudio.com" },
   { name: "Tantuja", region: "West Bengal", note: "The state handloom weavers' co-operative, founded in 1954. Jamdani, Tangail and Baluchari sarees, dhotis, lungis and towels.", tier: "budget", category: "sarees", url: "https://tantuja.in" },
@@ -145,6 +147,74 @@ const ENTRIES: Entry[] = [
   { name: "BOHECO and Hemp Fabric Lab", region: "Mumbai", note: "Hemp fabric and yarn. Hemp Fabric Lab mainly serves designers, so ask about small orders.", tier: "mid", category: "fabric", url: "https://www.hempfabriclab.com" },
 ];
 
+// Small and independent labels, many found through Instagram.
+const SMALL_LABELS: Entry[] = [
+  // Sarees and handloom
+  { name: "Bel Phool by Sayantani", region: "Kolkata and Santiniketan", note: "Kantha, batik, Jamdani and Tangail sarees.", tier: "mid", category: "sarees", ig: "belphool" },
+  { name: "Green Bengal Handloom", region: "West Bengal", note: "Cotton handloom and Jamdani sarees and fabric.", tier: "budget", category: "sarees", ig: "greenbengalhandloom" },
+  { name: "WoodenTant", region: "West Bengal", note: "Tant and Jamdani sarees from weavers in Fulia, Shantipur and Dhaniakhali.", tier: "budget", category: "sarees", url: "https://www.woodentant.com" },
+  { name: "Dheu", region: "Kolkata", note: "Tant, Dhakai Jamdani, Tussar, Baluchari and Kantha.", tier: "mid", category: "sarees", url: "https://www.dheu.in" },
+  { name: "Gulmohar Calcutta", region: "Kolkata", note: "Jamdani weaving and Kantha with Bengal artisan clusters, in small batches.", tier: "mid", category: "sarees" },
+  { name: "Tarina", region: "West Bengal and Odisha", note: "Run by a younger generation to bring Jamdani weavers to new buyers.", tier: "mid", category: "sarees" },
+  { name: "Monri", region: "Kolkata", note: "Handwoven cotton sarees.", tier: "mid", category: "sarees", url: "https://monri.in", ig: "m_o_n_r_i_" },
+  { name: "Rangvarsha Sarees", region: "Hyderabad", note: "Cotton and silk handloom sarees.", tier: "budget", category: "sarees", ig: "rangvarshahyd" },
+  { name: "Jasmine Cotton Sarees", region: "South India", note: "Handwoven Narayanpet cotton sarees.", tier: "budget", category: "sarees", ig: "jasminecottonsarees" },
+  { name: "Nerige", region: "Karnataka", note: "Cotton sarees with zari borders, checks and buttis.", tier: "mid", category: "sarees", url: "https://nerigestory.com", ig: "nerige.story" },
+  { name: "Amrapali Boutique", region: "India", note: "Handloom cotton sarees.", tier: "mid", category: "sarees", url: "https://amrapaliboutique.in", ig: "amrapaliboutique" },
+  { name: "Phutari", region: "India", note: "Mul cotton sarees in bright, playful prints.", tier: "mid", category: "sarees", url: "https://phutari.co.in", ig: "phutari.india" },
+  { name: "Label Mavi", region: "India", note: "Handwoven sarees, blouses and ethnic wear, slowly made.", tier: "mid", category: "sarees", ig: "labelmavi" },
+  { name: "Goan Parampara", region: "Goa", note: "Handwoven Kunbi sarees with natural dyes.", tier: "mid", category: "sarees", ig: "goanparampara" },
+  { name: "Niram Neela", region: "India", note: "Heirloom handloom sarees and home linen.", tier: "mid", category: "sarees", ig: "niramneela" },
+  { name: "Aavaran", region: "Rajasthan", note: "Sarees and clothing in natural-dye Dabu prints.", tier: "mid", category: "sarees" },
+  { name: "Go Native, Via East, Yespoho", region: "Online", note: "Handwoven sarees from many regions, including Maheshwari, Mangalagiri, Jamdani and Pochampally.", tier: "mid", category: "sarees" },
+  { name: "Label Advaya", region: "India", note: "Kanjeevaram-style sarees woven in khadi, tussar and linen.", tier: "premium", category: "sarees" },
+  { name: "Tilfi Banaras", region: "Varanasi", note: "Banarasi handloom sarees.", tier: "premium", category: "sarees" },
+  { name: "Ekaya, Swati And Sunaina, Vaishali S", region: "Varanasi and Delhi", note: "Luxury handloom sarees, mostly silk, a natural fibre.", tier: "premium", category: "sarees" },
+
+  // Women's everyday wear
+  { name: "DESI", region: "Heggodu, Karnataka", note: "Naturally dyed handwoven clothing made by a rural women's co-operative.", tier: "budget", category: "women", ig: "desi_trust" },
+  { name: "SOL", region: "India", note: "Venkatagiri handloom cotton with hand embroidery, in small batches.", tier: "mid", category: "women", ig: "__sol.in" },
+  { name: "Kalkal", region: "India", note: "Handwoven kurtas, sarees and dupattas.", tier: "mid", category: "women", ig: "kalkal.co.in" },
+  { name: "Cotton Conscious", region: "Himalayan foothills", note: "Handwoven organic cotton, slowly made.", tier: "mid", category: "women", ig: "cottonconscious" },
+  { name: "Shyama", region: "Thane, Maharashtra", note: "Handloom clothing with natural dyes.", tier: "mid", category: "women", ig: "shyamashop" },
+  { name: "Akané Studio", region: "Mumbai", note: "Small-batch clothing and fabric hand-dyed with madder, flowers and leaves.", tier: "mid", category: "women", ig: "akane.studio" },
+  { name: "Ilamra", region: "India", note: "Organic cotton, hand block-printed in indigo and madder.", tier: "mid", category: "women", url: "https://www.ilamra.com" },
+  { name: "Maati by Neha Kabra", region: "Udaipur", note: "Handloom khadi, hand block-printing and natural dyes, in small batches.", tier: "mid", category: "women" },
+  { name: "Krushnachuda", region: "India", note: "Dresses, sets, shirts and kimonos in handwoven, naturally dyed fabric.", tier: "mid", category: "women" },
+  { name: "Adheera", region: "India", note: "Organic fabrics, hand stitching and natural dyes.", tier: "mid", category: "women" },
+  { name: "Buna", region: "India", note: "Small-batch textiles, handwoven and naturally dyed, with artisans in Bengal, Rajasthan and Gujarat.", tier: "mid", category: "women" },
+  { name: "Chidiyaa", region: "Gurgaon", note: "Handwoven and hand block-printed sarees and clothing with organic dyes.", tier: "mid", category: "women", url: "https://www.chidiyaa.com", ig: "chidiyaaonline" },
+  { name: "Dressfolk", region: "India", note: "Chanderi, linen and cotton made with artisan communities.", tier: "mid", category: "women" },
+  { name: "Boito", region: "Bengaluru", note: "Slow fashion woven with Odisha weavers.", tier: "mid", category: "women" },
+  { name: "Sui", region: "India", note: "Upcycled clothing made with Bagru Textiles in Rajasthan.", tier: "mid", category: "women" },
+  { name: "Kaanjj", region: "Online", note: "A curated shop for independent South Asian designers and makers.", tier: "mid", category: "women" },
+  { name: "Urnam", region: "India", note: "Hand-embroidered clothing in cotton and cotton-linen, with no polyester. About ₹6,400 – ₹27,000.", tier: "premium", category: "women", url: "https://www.urnam.com" },
+  { name: "Oshadi", region: "Tamil Nadu", note: "Grows its own organic cotton and indigo, then hand-spins and dyes it.", tier: "premium", category: "women" },
+  { name: "Ekà", region: "Delhi", note: "Handwoven natural fibres with block prints and embroidery.", tier: "premium", category: "women" },
+  { name: "Chola The Label", region: "Mumbai", note: "Minimal, limited-run clothing in organic cotton.", tier: "premium", category: "women" },
+  { name: "Rouka", region: "Kochi", note: "Minimal clothing in traditional weaves made with artisans.", tier: "premium", category: "women" },
+  { name: "Khadi and Co", region: "Designed in Denmark, woven in India", note: "Handwoven khadi clothing.", tier: "premium", category: "women", ig: "khadiandco" },
+
+  // Menswear
+  { name: "Harago", region: "India", note: "Menswear in handwoven and vintage textiles, Kantha and Sujni.", tier: "premium", category: "men" },
+
+  // Children
+  { name: "Orgaknit", region: "India", note: "Certified 100% organic cotton kidswear.", tier: "mid", category: "kids", ig: "orgaknit" },
+  { name: "Mychoice Kids Wear", region: "Bengaluru", note: "100% organic cotton for babies and children up to six.", tier: "mid", category: "kids", ig: "mychoice_kids_wear" },
+  { name: "Purecotz", region: "India", note: "GOTS and Fairtrade organic cotton for children, women and men.", tier: "mid", category: "kids", ig: "purecotz" },
+];
+
+const SMALL_EXISTING = new Set([
+  "Akashlina", "Weave Deccan", "Lokayan", "Khara Kapas", "Terra Luna", "Unborn Studio", "Tula", "Karnam",
+  "Creaco", "Islands of Loom", "Vasudhaa Vastrram", "Tamaksh", "Saphed", "Loom & Things", "With N",
+  "Tiaki", "Kiggle", "Malkha", "Gaatha", "AvagataSara", "Chettinad Thari", "Bunaai",
+]);
+
+const ENTRIES: Entry[] = [
+  ...BASE_ENTRIES.map((e) => (SMALL_EXISTING.has(e.name) ? { ...e, small: true } : e)),
+  ...SMALL_LABELS.map((e) => ({ ...e, small: true })),
+];
+
 const PLASTIC_FREE_TIPS = [
   "Choose styles that need no stretch: cotton camisoles, slips, petticoats and vests, drawstring or tie-side underwear, and soft non-stretch cotton bralettes.",
   "Ask a tailor to stitch underwear from mulmul or soft cotton with a drawstring, or with natural rubber elastic sewn inside a cotton casing so that it does not touch the skin.",
@@ -191,17 +261,34 @@ function EntryCard({ entry }: { entry: Entry }) {
         <h3 className="font-medium">{entry.name}</h3>
         <span className="text-[11px] uppercase tracking-wide opacity-50 whitespace-nowrap">{TIER_LABEL[entry.tier]}</span>
       </div>
-      <p className="text-xs opacity-50 mt-1">{entry.region}</p>
+      <p className="text-xs opacity-50 mt-1">
+        {entry.region}
+        {entry.small && " · Small label"}
+      </p>
       <p className="text-sm opacity-70 mt-2 flex-1">{entry.note}</p>
-      {entry.url && (
-        <a
-          href={entry.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center gap-1 text-sm underline underline-offset-4 opacity-70 hover:opacity-100 transition-opacity"
-        >
-          Visit <ExternalLink className="h-3 w-3" />
-        </a>
+      {(entry.url || entry.ig) && (
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          {entry.url && (
+            <a
+              href={entry.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm underline underline-offset-4 opacity-70 hover:opacity-100 transition-opacity"
+            >
+              Website <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {entry.ig && (
+            <a
+              href={`https://www.instagram.com/${entry.ig}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm underline underline-offset-4 opacity-70 hover:opacity-100 transition-opacity"
+            >
+              @{entry.ig} <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
       )}
     </div>
   );
@@ -212,6 +299,7 @@ export default function SustainableFashionPage() {
   const [category, setCategory] = useState<"all" | Category>("all");
   const [tier, setTier] = useState<"all" | Tier>("all");
   const [query, setQuery] = useState("");
+  const [smallOnly, setSmallOnly] = useState(false);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -219,9 +307,10 @@ export default function SustainableFashionPage() {
       (e) =>
         (category === "all" || e.category === category) &&
         (tier === "all" || e.tier === tier) &&
-        (!q || `${e.name} ${e.region} ${e.note}`.toLowerCase().includes(q)),
+        (!smallOnly || e.small) &&
+        (!q || `${e.name} ${e.region} ${e.note} ${e.ig ?? ""}`.toLowerCase().includes(q)),
     );
-  }, [category, tier, query]);
+  }, [category, tier, query, smallOnly]);
 
   return (
     <div className="min-h-screen">
@@ -240,6 +329,7 @@ export default function SustainableFashionPage() {
         </p>
         <p className="text-xs opacity-60 mb-12">
           Prices are approximate and were last reviewed in December 2026. Check the label on each item, even from these brands.
+          Small labels change quickly, so their Instagram pages are the best place to see current stock and prices.
         </p>
 
         <div className="space-y-4 mb-12">
@@ -249,7 +339,7 @@ export default function SustainableFashionPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, state or weave"
+              placeholder="Search by name, state, weave or handle"
               aria-label="Search brands"
               className="w-full bg-transparent border border-black/20 dark:border-white/20 pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-black/60 dark:focus:border-white/60"
             />
@@ -269,6 +359,10 @@ export default function SustainableFashionPage() {
                 {t.label} <span className="opacity-60">· {t.range}</span>
               </Chip>
             ))}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by size">
+            <Chip active={!smallOnly} onClick={() => setSmallOnly(false)}>All brands</Chip>
+            <Chip active={smallOnly} onClick={() => setSmallOnly(true)}>Small and independent labels only</Chip>
           </div>
           <p className="text-xs opacity-60">
             Showing {visible.length} of {ENTRIES.length} listings
