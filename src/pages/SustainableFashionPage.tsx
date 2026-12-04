@@ -1,69 +1,148 @@
-import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ExternalLink, Search } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { useTitle } from "@/lib/site";
 
 type Tier = "budget" | "mid" | "premium";
-type Kind = "clothing" | "fabric";
+type Category = "sarees" | "women" | "men" | "kids" | "innerwear" | "fabric";
 
 interface Entry {
   name: string;
+  region: string;
   note: string;
   tier: Tier;
-  kind: Kind;
+  category: Category;
   url?: string;
 }
 
 const TIERS: { key: Tier; label: string; range: string }[] = [
-  { key: "budget", label: "Budget", range: "About ₹300 – ₹1,500 per piece" },
+  { key: "budget", label: "Budget", range: "Under about ₹1,500 per piece" },
   { key: "mid", label: "Mid-range", range: "About ₹1,500 – ₹5,000 per piece" },
   { key: "premium", label: "Premium", range: "₹5,000 and above per piece" },
 ];
 
-const ENTRIES: Entry[] = [
-  // Clothing: budget
-  { name: "Khadi India (KVIC stores)", note: "Handspun cotton and silk at very affordable prices.", tier: "budget", kind: "clothing", url: "https://www.khadiindia.gov.in" },
-  { name: "APCO and Lepakshi", note: "Andhra Pradesh state handloom emporia. Mangalagiri and Pochampally cottons are good value.", tier: "budget", kind: "clothing" },
-  { name: "Co-optex", note: "Tamil Nadu handloom co-operative with cotton sarees, dhotis and fabric.", tier: "budget", kind: "clothing", url: "https://www.cooptex.com" },
-  { name: "Mrignayanee and Gurjari", note: "Madhya Pradesh and Gujarat state emporia with handloom cotton and silk.", tier: "budget", kind: "clothing" },
-  { name: "Okhai", note: "Hand-crafted cotton made by rural women artisans.", tier: "budget", kind: "clothing", url: "https://www.okhai.org" },
-  { name: "Bunaai", note: "Hand block-printed cotton kurtas and dresses from Rajasthan.", tier: "budget", kind: "clothing", url: "https://www.bunaai.com" },
-
-  // Clothing: mid-range
-  { name: "Fabindia", note: "The widest range of everyday cotton and linen. A few lines are blended, so check the label.", tier: "mid", kind: "clothing", url: "https://www.fabindia.com" },
-  { name: "Jaypore", note: "Handloom clothing and textiles from across India.", tier: "mid", kind: "clothing", url: "https://www.jaypore.com" },
-  { name: "No Nasties", note: "Organic, fair-trade cotton basics.", tier: "mid", kind: "clothing", url: "https://www.nonasties.in" },
-  { name: "Suta", note: "Cotton and mulmul sarees and dresses.", tier: "mid", kind: "clothing", url: "https://www.suta.in" },
-  { name: "Khara Kapas", note: "Over 90% pure cotton (mul, khadi, poplin), with the rest linen, Chanderi and Kota Doria. Made to order.", tier: "mid", kind: "clothing", url: "https://kharakapas.com" },
-  { name: "Doodlage", note: "Upcycled and zero-waste clothing. Check the fibre on each piece.", tier: "mid", kind: "clothing", url: "https://www.doodlage.in" },
-  { name: "Greendigo", note: "GOTS-certified organic cotton for children up to 12.", tier: "mid", kind: "clothing", url: "https://www.greendigo.com" },
-
-  // Clothing: premium
-  { name: "Anavila", note: "Handwoven linen sarees.", tier: "premium", kind: "clothing", url: "https://www.anavila.com" },
-  { name: "Nicobar", note: "Natural-fibre everyday and resort wear.", tier: "premium", kind: "clothing", url: "https://www.nicobar.com" },
-  { name: "Grassroot by Anita Dongre", note: "Handcrafted, artisan-made clothing.", tier: "premium", kind: "clothing" },
-  { name: "11.11 / CellDSGN", note: "Khadi denim, khadi cotton and kala cotton, traced from seed to stitch.", tier: "premium", kind: "clothing", url: "https://11-11.in" },
-  { name: "Tula", note: "Rain-fed organic desi cotton, handspun, handwoven and naturally dyed. Not-for-profit, based in Chennai.", tier: "premium", kind: "clothing" },
-  { name: "Péro, Ka-Sha, Bodice, Raw Mango", note: "Designer labels built on handloom and natural fabrics.", tier: "premium", kind: "clothing" },
-
-  // Fabric: budget
-  { name: "Khadi Gramodyog Bhavans", note: "Usually the cheapest source of pure cotton, khadi and silk by the metre.", tier: "budget", kind: "fabric" },
-  { name: "Weaver co-operatives (Andhra Pradesh)", note: "Mangalagiri, Venkatagiri and Uppada fabric bought directly is often cheapest.", tier: "budget", kind: "fabric" },
-  { name: "iTokri", note: "Online marketplace for handloom and hand block-printed fabric from weavers across India.", tier: "budget", kind: "fabric", url: "https://www.itokri.com" },
-
-  // Fabric: mid-range
-  { name: "Fabriclore", note: "Large online catalogue, including cotton, linen and hemp. Use the natural-fibre filter, because it also sells synthetics.", tier: "mid", kind: "fabric", url: "https://fabriclore.com" },
-  { name: "Jaypore", note: "Handloom fabric by the metre.", tier: "mid", kind: "fabric", url: "https://www.jaypore.com" },
-  { name: "Linen Club", note: "Pure linen fabric from Aditya Birla.", tier: "mid", kind: "fabric", url: "https://www.linenclub.com" },
-  { name: "BOHECO and Hemp Fabric Lab", note: "Hemp fabric and yarn. Hemp Fabric Lab mainly serves designers, so ask about small orders.", tier: "mid", kind: "fabric", url: "https://www.hempfabriclab.com" },
+const CATEGORIES: { key: Category; label: string; intro: string }[] = [
+  {
+    key: "sarees",
+    label: "Sarees and Handloom",
+    intro: "Weaver co-operatives, regional handloom labels and saree specialists. Most work in cotton; some also sell silk.",
+  },
+  {
+    key: "women",
+    label: "Women's Everyday Wear",
+    intro: "Kurtas, dresses, tops and co-ords in cotton, khadi, linen and hemp.",
+  },
+  {
+    key: "men",
+    label: "Menswear",
+    intro: "Shirts, kurtas, trousers and mundus in khadi, handloom cotton, linen and hemp.",
+  },
+  {
+    key: "kids",
+    label: "Children and Babies",
+    intro: "Mostly GOTS-certified organic cotton, which also limits the dyes and chemicals that can be used.",
+  },
+  {
+    key: "innerwear",
+    label: "Innerwear",
+    intro:
+      "Nearly all bras and underwear, including organic cotton ranges, contain 5–10% elastane or Lycra for stretch. These brands keep it low and use organic cotton next to the skin. The tips under the list are the most reliable way to avoid plastic entirely.",
+  },
+  {
+    key: "fabric",
+    label: "Fabric by the Metre",
+    intro: "For stitching your own clothes or working with a tailor.",
+  },
 ];
 
-const INNERWEAR: { name: string; note: string; url?: string }[] = [
-  { name: "Inner Sense", note: "Organic cotton bras and panties for women. Some pieces include bamboo fibre and a small share of Lycra, so check each product.", url: "https://innersense.co.in" },
-  { name: "Tiaki", note: "Innerwear for children aged two to ten in GOTS-certified organic cotton with natural colours.", url: "https://www.tiakikids.com" },
-  { name: "Bodycare (organic range)", note: "Budget GOTS organic cotton vests, camisoles and boyshorts for children, from about ₹250 for a pack of two.", url: "https://bodycareapparels.com/collections/organic-innerwear" },
-  { name: "Greendigo", note: "GOTS-certified organic cotton clothing for children up to 12.", url: "https://www.greendigo.com" },
-  { name: "Kiggle", note: "Organic cotton basics for ages 0 to 6, with azo-free dyes." },
+const ENTRIES: Entry[] = [
+  // Sarees and handloom
+  { name: "Akashlina", region: "West Bengal", note: "Gamchha sarees, blouses and dresses, Jamdani, and Bandhni on handspun cotton. Sarees mostly ₹1,900 – ₹2,600.", tier: "mid", category: "sarees", url: "https://akashlinaonlinestudio.com" },
+  { name: "Tantuja", region: "West Bengal", note: "The state handloom weavers' co-operative, founded in 1954. Jamdani, Tangail and Baluchari sarees, dhotis, lungis and towels.", tier: "budget", category: "sarees", url: "https://tantuja.in" },
+  { name: "Biswa Bangla", region: "West Bengal", note: "State-run brand for Bengal crafts and handloom, with showrooms mainly in Kolkata.", tier: "mid", category: "sarees" },
+  { name: "Bailou and Byloom", region: "Kolkata", note: "Designer handloom label working closely with Bengal weavers on new textures.", tier: "premium", category: "sarees" },
+  { name: "APCO", region: "Andhra Pradesh", note: "State handloom co-operative covering Mangalagiri, Venkatagiri, Uppada, Pochampally and more. Very good value.", tier: "budget", category: "sarees" },
+  { name: "Lepakshi", region: "Andhra Pradesh", note: "State handicrafts emporium with handloom sarees and Kalamkari.", tier: "budget", category: "sarees" },
+  { name: "TSCO", region: "Telangana", note: "State handloom co-operative for Pochampally ikat, Narayanpet cotton and Gadwal.", tier: "budget", category: "sarees", url: "https://tsco.telangana.gov.in" },
+  { name: "Gadwal Weavers Society", region: "Telangana", note: "Gadwal, Pochampally and Narayanpet sarees, weaving since 1986.", tier: "mid", category: "sarees", url: "https://gadwalweaverssociety.in" },
+  { name: "Weave Deccan", region: "Narayanpet, Telangana", note: "Label of a women weavers' co-operative, making Narayanpet weaves and shawls.", tier: "mid", category: "sarees" },
+  { name: "Co-optex", region: "Tamil Nadu", note: "State handloom co-operative for cotton sarees, dhotis and fabric.", tier: "budget", category: "sarees", url: "https://www.cooptex.com" },
+  { name: "Chettinad Thari", region: "Tamil Nadu", note: "Chettinad cotton, silk-cotton and Madurai Sungudi sarees from Tamil Nadu weavers.", tier: "mid", category: "sarees", url: "https://chettinadthari.com" },
+  { name: "Weavemaya", region: "Tamil Nadu", note: "Kanchi cotton sarees sourced from South Indian master weavers.", tier: "mid", category: "sarees", url: "https://weavemaya.com" },
+  { name: "Rithu Looms", region: "Kerala", note: "Kuthampully and Balaramapuram kasavu set sarees and set mundu.", tier: "budget", category: "sarees", url: "https://rithulooms.com" },
+  { name: "Keraloom", region: "Kerala", note: "Kasavu sarees, mundus and Kuthampully handloom.", tier: "budget", category: "sarees", url: "https://keraloom.in" },
+  { name: "Mrignayanee and Gurjari", region: "Madhya Pradesh and Gujarat", note: "State emporia for Chanderi, Maheshwari and Gujarat handloom.", tier: "budget", category: "sarees" },
+  { name: "GoCoop", region: "Online, pan-India", note: "Marketplace for weaver co-operatives, including Tantuja and Biswa Bangla.", tier: "budget", category: "sarees", url: "https://gocoop.com" },
+  { name: "Go Swadeshi", region: "Online, pan-India", note: "Handloom sarees bought from weavers, sorted by state.", tier: "mid", category: "sarees", url: "https://goswadeshi.in" },
+  { name: "Loomfolks", region: "Online, pan-India", note: "Cotton, linen and Jamdani handloom sarees. Some silk too.", tier: "mid", category: "sarees", url: "https://www.loomfolks.com" },
+  { name: "Suta", region: "Mumbai", note: "Cotton and mulmul sarees and dresses.", tier: "mid", category: "sarees", url: "https://www.suta.in" },
+  { name: "Anavila", region: "Mumbai", note: "Handwoven linen sarees.", tier: "premium", category: "sarees", url: "https://www.anavila.com" },
+  { name: "Raw Mango", region: "Delhi", note: "Designer handloom sarees, mainly silk and cotton.", tier: "premium", category: "sarees", url: "https://www.rawmango.com" },
+
+  // Women's everyday wear
+  { name: "Khadi India (KVIC stores)", region: "Pan-India", note: "Handspun cotton and silk at very affordable prices.", tier: "budget", category: "women", url: "https://www.khadiindia.gov.in" },
+  { name: "Lokayan", region: "Online", note: "Handwoven and naturally dyed kurtas (indigo, Kalamkari, Ajrakh), often under ₹1,000.", tier: "budget", category: "women", url: "https://lokayan.in" },
+  { name: "Okhai", region: "Gujarat", note: "Hand-crafted cotton made by rural women artisans.", tier: "budget", category: "women", url: "https://www.okhai.org" },
+  { name: "Bunaai", region: "Jaipur", note: "Hand block-printed cotton kurtas and dresses.", tier: "budget", category: "women", url: "https://www.bunaai.com" },
+  { name: "Fabindia", region: "Pan-India", note: "The widest range of cotton and linen. A few lines are blended, so check the label.", tier: "mid", category: "women", url: "https://www.fabindia.com" },
+  { name: "Anokhi", region: "Jaipur", note: "Hand block-printed cotton clothing.", tier: "mid", category: "women", url: "https://www.anokhi.com" },
+  { name: "Jaypore", region: "Online", note: "Handloom clothing and textiles from across India.", tier: "mid", category: "women", url: "https://www.jaypore.com" },
+  { name: "No Nasties", region: "Goa", note: "Organic, fair-trade cotton basics.", tier: "mid", category: "women", url: "https://www.nonasties.in" },
+  { name: "Khara Kapas", region: "Delhi", note: "Over 90% pure cotton (mul, khadi, poplin), with the rest linen, Chanderi and Kota Doria. Made to order.", tier: "mid", category: "women", url: "https://kharakapas.com" },
+  { name: "Terra Luna", region: "India", note: "Hand-woven khadi and organic linen clothing.", tier: "mid", category: "women", url: "https://www.terralunaindia.com" },
+  { name: "The Summer House", region: "Bengaluru", note: "Natural-fabric everyday wear made in small batches.", tier: "mid", category: "women", url: "https://www.thesummerhouse.in" },
+  { name: "B Label by BOHECO", region: "Mumbai", note: "Hemp and hemp-blend clothing.", tier: "mid", category: "women" },
+  { name: "Unborn Studio", region: "India", note: "Handwoven organic cotton, much of it undyed.", tier: "mid", category: "women" },
+  { name: "Doodlage", region: "Delhi", note: "Upcycled and zero-waste clothing. Check the fibre on each piece.", tier: "mid", category: "women", url: "https://www.doodlage.in" },
+  { name: "Nicobar", region: "Delhi", note: "Natural-fibre everyday and resort wear.", tier: "premium", category: "women", url: "https://www.nicobar.com" },
+  { name: "Grassroot by Anita Dongre", region: "Mumbai", note: "Handcrafted, artisan-made clothing.", tier: "premium", category: "women" },
+  { name: "11.11 / CellDSGN", region: "Delhi", note: "Khadi denim, khadi cotton and kala cotton, traced from seed to stitch.", tier: "premium", category: "women", url: "https://11-11.in" },
+  { name: "Karnam", region: "India", note: "Kala cotton, khadi and handloom silk.", tier: "premium", category: "women" },
+  { name: "Tula", region: "Chennai", note: "Rain-fed organic desi cotton, handspun, handwoven and naturally dyed. Not-for-profit.", tier: "premium", category: "women" },
+  { name: "Péro, Ka-Sha, Bodice", region: "Delhi and Pune", note: "Designer labels built on handloom and natural fabrics.", tier: "premium", category: "women" },
+
+  // Menswear
+  { name: "Khadi India (KVIC stores)", region: "Pan-India", note: "Khadi kurtas, shirts and pyjamas at low prices.", tier: "budget", category: "men", url: "https://www.khadiindia.gov.in" },
+  { name: "Lokayan", region: "Online", note: "Handwoven indigo and block-printed kurtas, often under ₹1,000.", tier: "budget", category: "men", url: "https://lokayan.in" },
+  { name: "Keraloom", region: "Kerala", note: "Handloom kasavu mundus and dhotis.", tier: "budget", category: "men", url: "https://keraloom.in" },
+  { name: "Creaco", region: "India", note: "Shirts and trousers in hand-spun, hand-woven khadi cotton.", tier: "mid", category: "men", url: "https://www.creaco.in" },
+  { name: "Fabindia", region: "Pan-India", note: "Cotton, linen and khadi shirts, kurtas and trousers.", tier: "mid", category: "men", url: "https://www.fabindia.com" },
+  { name: "Earthy Route", region: "India", note: "Shirts in linen, handloom cotton and Tencel.", tier: "mid", category: "men" },
+  { name: "Islands of Loom", region: "India", note: "Shirts in hemp, linen and organic cotton.", tier: "mid", category: "men" },
+  { name: "Vasudhaa Vastrram", region: "India", note: "Organic cotton and linen with natural-dye block prints. Some bamboo, so check the label.", tier: "mid", category: "men" },
+  { name: "Tamaksh", region: "India", note: "Semi-formal menswear in kala cotton and linen.", tier: "mid", category: "men" },
+  { name: "Saphed", region: "India", note: "Handwoven linen shirts, shorts and loungewear.", tier: "mid", category: "men" },
+  { name: "Loom & Things", region: "India", note: "Basics in khadi and handwoven cotton.", tier: "mid", category: "men" },
+  { name: "With N", region: "India", note: "Made-to-order menswear in khadi cotton and mulberry silk.", tier: "premium", category: "men" },
+  { name: "11.11 / CellDSGN", region: "Delhi", note: "Khadi denim and handwoven menswear.", tier: "premium", category: "men", url: "https://11-11.in" },
+
+  // Children and babies
+  { name: "Bodycare (organic range)", region: "India", note: "GOTS organic cotton vests, camisoles and boyshorts, from about ₹250 for two.", tier: "budget", category: "kids", url: "https://bodycareapparels.com/collections/organic-innerwear" },
+  { name: "Tiaki", region: "India", note: "Innerwear for ages two to ten in GOTS organic cotton with natural colours.", tier: "budget", category: "kids", url: "https://www.tiakikids.com" },
+  { name: "Greendigo", region: "Mumbai", note: "GOTS organic cotton clothing for children up to 12.", tier: "mid", category: "kids", url: "https://www.greendigo.com" },
+  { name: "Mom & Zoey", region: "India", note: "GOTS organic cotton and linen for ages two to six, with azo-free dyes.", tier: "mid", category: "kids", url: "https://www.momandzoey.in" },
+  { name: "Kiggle", region: "Kolkata", note: "Organic cotton basics for ages 0 to 6, with azo-free dyes.", tier: "mid", category: "kids" },
+  { name: "Nino Bambino", region: "India", note: "Early GOTS-certified organic kidswear and babywear brand in India.", tier: "mid", category: "kids" },
+  { name: "Berrytree", region: "India", note: "Organic cotton baby and kids clothing in GOTS-certified fabrics.", tier: "mid", category: "kids" },
+  { name: "Keebee", region: "India", note: "GOTS organic cotton for newborns to five years.", tier: "mid", category: "kids", url: "https://www.keebee.in" },
+
+  // Innerwear
+  { name: "Inner Sense", region: "India", note: "Organic cotton bras and panties for women. Some pieces include bamboo and a little Lycra, so check each product.", tier: "mid", category: "innerwear", url: "https://innersense.co.in" },
+  { name: "Tiaki", region: "India", note: "Children's vests and underwear in GOTS organic cotton.", tier: "budget", category: "innerwear", url: "https://www.tiakikids.com" },
+  { name: "Bodycare (organic range)", region: "India", note: "Budget organic cotton vests, camisoles and boyshorts for children.", tier: "budget", category: "innerwear", url: "https://bodycareapparels.com/collections/organic-innerwear" },
+  { name: "Khadi and handloom petticoats, slips and vests", region: "Khadi Bhavans and emporia", note: "No-stretch cotton pieces with drawstrings, which avoids elastic entirely.", tier: "budget", category: "innerwear" },
+
+  // Fabric
+  { name: "Khadi Gramodyog Bhavans", region: "Pan-India", note: "Usually the cheapest source of pure cotton, khadi and silk by the metre.", tier: "budget", category: "fabric" },
+  { name: "Weaver co-operatives (Andhra Pradesh)", region: "Andhra Pradesh", note: "Mangalagiri, Venkatagiri and Uppada fabric bought directly is often cheapest.", tier: "budget", category: "fabric" },
+  { name: "Malkha", region: "Telangana", note: "Naturally dyed, handwoven cotton made with a gentler spinning process, plus Ajrakh, Kalamkari and indigo.", tier: "budget", category: "fabric", url: "https://malkha.in" },
+  { name: "iTokri", region: "Online, pan-India", note: "Handloom, Ajrakh and Kalamkari fabric from 500+ craft clusters. Ajrakh cotton about ₹580 – ₹1,290 a metre.", tier: "budget", category: "fabric", url: "https://www.itokri.com" },
+  { name: "Gaatha", region: "Online", note: "Natural-colour Ajrakh and other block prints sold directly from named artisans.", tier: "budget", category: "fabric", url: "https://shop.gaatha.com" },
+  { name: "AvagataSara", region: "Online", note: "Natural-dye Ajrakh pre-cut lengths from 0.7 m to 2 m.", tier: "budget", category: "fabric", url: "https://avagatasara.com" },
+  { name: "Fabriclore", region: "Online", note: "Large catalogue including cotton, linen and hemp. Use the natural-fibre filter, because it also sells synthetics.", tier: "mid", category: "fabric", url: "https://fabriclore.com" },
+  { name: "Jaypore", region: "Online", note: "Handloom fabric by the metre.", tier: "mid", category: "fabric", url: "https://www.jaypore.com" },
+  { name: "Linen Club", region: "Pan-India", note: "Pure linen fabric from Aditya Birla.", tier: "mid", category: "fabric", url: "https://www.linenclub.com" },
+  { name: "BOHECO and Hemp Fabric Lab", region: "Mumbai", note: "Hemp fabric and yarn. Hemp Fabric Lab mainly serves designers, so ask about small orders.", tier: "mid", category: "fabric", url: "https://www.hempfabriclab.com" },
 ];
 
 const PLASTIC_FREE_TIPS = [
@@ -75,7 +154,7 @@ const PLASTIC_FREE_TIPS = [
 
 const LABELS: { mark: string; title: string; text: string }[] = [
   { mark: "Choose", title: "Natural fibres", text: "100% cotton, organic cotton, khadi, linen, hemp, wool, silk, and Tencel or lyocell." },
-  { mark: "Be careful", title: "Viscose and rayon", text: "Made from plants, so not plastic, but often produced with heavy chemical pollution." },
+  { mark: "Be careful", title: "Viscose, rayon and bamboo", text: "Made from plants, so not plastic, but often produced with heavy chemical pollution." },
   { mark: "Avoid", title: "Synthetics", text: "Polyester (including recycled polyester), nylon, acrylic, elastane or spandex blends, poly-cotton and fleece." },
 ];
 
@@ -87,22 +166,33 @@ const HABITS = [
   "Keep the synthetic clothes you already own. Throwing them away wastes them and does not remove the fibres already around you.",
 ];
 
-const FILTERS: { key: "all" | Kind; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "clothing", label: "Clothing brands" },
-  { key: "fabric", label: "Fabric sellers" },
-];
+const TIER_LABEL: Record<Tier, string> = { budget: "Budget", mid: "Mid-range", premium: "Premium" };
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={`text-sm px-3 py-1.5 border transition-colors ${
+        active
+          ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
+          : "border-black/20 dark:border-white/20 hover:border-black/60 dark:hover:border-white/60"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 function EntryCard({ entry }: { entry: Entry }) {
   return (
-    <div className="p-5 border border-black/20 dark:border-white/20">
+    <div className="p-5 border border-black/20 dark:border-white/20 flex flex-col">
       <div className="flex items-start justify-between gap-4">
         <h3 className="font-medium">{entry.name}</h3>
-        <span className="text-[11px] uppercase tracking-wide opacity-50 whitespace-nowrap">
-          {entry.kind === "fabric" ? "Fabric" : "Clothing"}
-        </span>
+        <span className="text-[11px] uppercase tracking-wide opacity-50 whitespace-nowrap">{TIER_LABEL[entry.tier]}</span>
       </div>
-      <p className="text-sm opacity-70 mt-2">{entry.note}</p>
+      <p className="text-xs opacity-50 mt-1">{entry.region}</p>
+      <p className="text-sm opacity-70 mt-2 flex-1">{entry.note}</p>
       {entry.url && (
         <a
           href={entry.url}
@@ -119,17 +209,30 @@ function EntryCard({ entry }: { entry: Entry }) {
 
 export default function SustainableFashionPage() {
   useTitle("Sustainable Fashion and Fabric in India | Sri Nikitha T");
-  const [filter, setFilter] = useState<"all" | Kind>("all");
+  const [category, setCategory] = useState<"all" | Category>("all");
+  const [tier, setTier] = useState<"all" | Tier>("all");
+  const [query, setQuery] = useState("");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return ENTRIES.filter(
+      (e) =>
+        (category === "all" || e.category === category) &&
+        (tier === "all" || e.tier === tier) &&
+        (!q || `${e.name} ${e.region} ${e.note}`.toLowerCase().includes(q)),
+    );
+  }, [category, tier, query]);
 
   return (
     <div className="min-h-screen">
-      <div className="max-w-4xl mx-auto px-6 py-20">
+      <div className="max-w-5xl mx-auto px-6 py-20">
         <h1 className="text-3xl font-bold mb-2">Sustainable Fashion and Fabric in India</h1>
         <p className="text-sm opacity-60 mb-8">
-          Clothing brands and fabric sellers that work mainly with natural fibres, grouped by price.
+          Handloom weavers, clothing labels and fabric sellers that work mainly with natural fibres, for women, men and
+          children, at every price.
         </p>
 
-        <p className="text-sm leading-relaxed opacity-80 mb-6">
+        <p className="text-sm leading-relaxed opacity-80 mb-6 max-w-3xl">
           Most microplastic fibres in our homes and water come from synthetic fabrics such as polyester, nylon, acrylic and
           fleece, which shed fibres in the wash and into household dust. Natural fibres shed too, but they break down instead
           of persisting. Many brands that call themselves sustainable use recycled polyester, which reduces waste but still
@@ -139,63 +242,69 @@ export default function SustainableFashionPage() {
           Prices are approximate and were last reviewed in December 2026. Check the label on each item, even from these brands.
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-10" role="group" aria-label="Filter the list">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              aria-pressed={filter === f.key}
-              className={`text-sm px-3 py-1.5 border transition-colors ${
-                filter === f.key
-                  ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
-                  : "border-black/20 dark:border-white/20 hover:border-black/60 dark:hover:border-white/60"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="space-y-4 mb-12">
+          <div className="relative max-w-sm">
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by name, state or weave"
+              aria-label="Search brands"
+              className="w-full bg-transparent border border-black/20 dark:border-white/20 pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-black/60 dark:focus:border-white/60"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+            <Chip active={category === "all"} onClick={() => setCategory("all")}>All categories</Chip>
+            {CATEGORIES.map((c) => (
+              <Chip key={c.key} active={category === c.key} onClick={() => setCategory(c.key)}>
+                {c.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by price">
+            <Chip active={tier === "all"} onClick={() => setTier("all")}>All prices</Chip>
+            {TIERS.map((t) => (
+              <Chip key={t.key} active={tier === t.key} onClick={() => setTier(t.key)}>
+                {t.label} <span className="opacity-60">· {t.range}</span>
+              </Chip>
+            ))}
+          </div>
+          <p className="text-xs opacity-60">
+            Showing {visible.length} of {ENTRIES.length} listings
+          </p>
         </div>
 
-        <div className="space-y-12">
-          {TIERS.map((tier) => {
-            const items = ENTRIES.filter((e) => e.tier === tier.key && (filter === "all" || e.kind === filter));
+        <div className="space-y-16">
+          {CATEGORIES.map((c) => {
+            const items = visible.filter((e) => e.category === c.key);
             if (items.length === 0) return null;
+            const order: Record<Tier, number> = { budget: 0, mid: 1, premium: 2 };
+            items.sort((a, b) => order[a.tier] - order[b.tier]);
             return (
-              <section key={tier.key} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-                <div className="md:col-span-1 md:sticky md:top-20">
-                  <h2 className="text-2xl font-bold">{tier.label}</h2>
-                  <p className="text-xs opacity-60 mt-1">{tier.range}</p>
-                </div>
-                <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <section key={c.key}>
+                <h2 className="text-2xl font-bold">{c.label}</h2>
+                <p className="text-sm opacity-60 mt-1 mb-6 max-w-3xl">{c.intro}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {items.map((e) => (
-                    <EntryCard key={`${e.kind}-${e.name}`} entry={e} />
+                    <EntryCard key={`${e.category}-${e.name}`} entry={e} />
                   ))}
                 </div>
+                {c.key === "innerwear" && (
+                  <div className="mt-8">
+                    <h3 className="font-medium mb-4">Getting to Fully Plastic-Free</h3>
+                    <ul className="space-y-2 list-disc pl-5 text-sm opacity-80 max-w-3xl">
+                      {PLASTIC_FREE_TIPS.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             );
           })}
+          {visible.length === 0 && <p className="text-sm opacity-60">Nothing matches these filters.</p>}
         </div>
-
-        <section className="mt-16 pt-12 border-t border-black/10 dark:border-white/10">
-          <h2 className="text-2xl font-bold mb-2">Innerwear for Women and Children</h2>
-          <p className="text-sm leading-relaxed opacity-80 mb-6">
-            Innerwear is the hardest category to keep free of plastic. Nearly all bras and underwear, including organic
-            cotton ranges, contain 5–10% elastane or Lycra for stretch, and most elastic bands are synthetic. The brands
-            below keep synthetic content low and use organic cotton next to the skin. For no plastic at all, the practices
-            further down are the most reliable route.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {INNERWEAR.map((e) => (
-              <EntryCard key={e.name} entry={{ ...e, tier: "mid", kind: "clothing" }} />
-            ))}
-          </div>
-          <h3 className="font-medium mt-10 mb-4">Getting to Fully Plastic-Free</h3>
-          <ul className="space-y-2 list-disc pl-5 text-sm opacity-80">
-            {PLASTIC_FREE_TIPS.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </section>
 
         <section className="mt-16 pt-12 border-t border-black/10 dark:border-white/10">
           <h2 className="text-2xl font-bold mb-6">Reading the Label</h2>
@@ -212,7 +321,7 @@ export default function SustainableFashionPage() {
 
         <section className="mt-16 pt-12 border-t border-black/10 dark:border-white/10">
           <h2 className="text-2xl font-bold mb-6">Reducing Microfibres from Clothes You Already Own</h2>
-          <ul className="space-y-2 list-disc pl-5 text-sm opacity-80">
+          <ul className="space-y-2 list-disc pl-5 text-sm opacity-80 max-w-3xl">
             {HABITS.map((h) => (
               <li key={h}>{h}</li>
             ))}
