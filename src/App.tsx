@@ -5,6 +5,7 @@ import { Layout } from "./components/layout/layout";
 import  MinimalPortfolio from "./pages/MinimalPortfolio";
 import  ProjectsPage  from "./pages/ProjectsPage";
 import ClimatePage from "./pages/ClimatePage";
+import SustainableFashionPage from "./pages/SustainableFashionPage";
 import { Toaster } from "./components/ui/sonner";
 
 // PlasticOptics shares the site theme and header, with its own page navigation.
@@ -25,6 +26,7 @@ function Portfolio() {
         <Route path="/" element={<MinimalPortfolio />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/climate" element={<ClimatePage />} />
+        <Route path="/sustainable-fashion" element={<SustainableFashionPage />} />
         <Route path="/work-with-me" element={<Navigate to="/" replace />} />
         <Route
           path="/stock-check"
