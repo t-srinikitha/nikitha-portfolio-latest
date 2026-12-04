@@ -3,7 +3,7 @@ import { ExternalLink, Search } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { useTitle } from "@/lib/site";
 
-type Tier = "budget" | "mid" | "premium";
+type Tier = "budget" | "mid" | "premium" | "unchecked";
 type Category = "sarees" | "women" | "men" | "kids" | "innerwear" | "fabric";
 
 interface Entry {
@@ -12,15 +12,17 @@ interface Entry {
   note: string;
   tier: Tier;
   category: Category;
+  price?: string;
   url?: string;
   ig?: string;
   small?: boolean;
 }
 
 const TIERS: { key: Tier; label: string; range: string }[] = [
-  { key: "budget", label: "Budget", range: "Under about ₹1,500 per piece" },
-  { key: "mid", label: "Mid-range", range: "About ₹1,500 – ₹5,000 per piece" },
-  { key: "premium", label: "Premium", range: "₹5,000 and above per piece" },
+  { key: "budget", label: "Budget", range: "Typical piece under ₹2,000" },
+  { key: "mid", label: "Mid-range", range: "₹2,000 – ₹6,000" },
+  { key: "premium", label: "Premium", range: "Above ₹6,000" },
+  { key: "unchecked", label: "Price not checked", range: "Mostly Instagram-only labels" },
 ];
 
 const CATEGORIES: { key: Category; label: string; intro: string }[] = [
@@ -74,7 +76,6 @@ const BASE_ENTRIES: Entry[] = [
   { name: "Rithu Looms", region: "Kerala", note: "Kuthampully and Balaramapuram kasavu set sarees and set mundu.", tier: "budget", category: "sarees", url: "https://rithulooms.com" },
   { name: "Keraloom", region: "Kerala", note: "Kasavu sarees, mundus and Kuthampully handloom.", tier: "budget", category: "sarees", url: "https://keraloom.in" },
   { name: "Mrignayanee and Gurjari", region: "Madhya Pradesh and Gujarat", note: "State emporia for Chanderi, Maheshwari and Gujarat handloom.", tier: "budget", category: "sarees" },
-  { name: "GoCoop", region: "Online, pan-India", note: "Marketplace for weaver co-operatives, including Tantuja and Biswa Bangla.", tier: "budget", category: "sarees", url: "https://gocoop.com" },
   { name: "Go Swadeshi", region: "Online, pan-India", note: "Handloom sarees bought from weavers, sorted by state.", tier: "mid", category: "sarees", url: "https://goswadeshi.in" },
   { name: "Loomfolks", region: "Online, pan-India", note: "Cotton, linen and Jamdani handloom sarees. Some silk too.", tier: "mid", category: "sarees", url: "https://www.loomfolks.com" },
   { name: "Suta", region: "Mumbai", note: "Cotton and mulmul sarees and dresses.", tier: "mid", category: "sarees", url: "https://www.suta.in" },
@@ -85,9 +86,9 @@ const BASE_ENTRIES: Entry[] = [
   { name: "Khadi India (KVIC stores)", region: "Pan-India", note: "Handspun cotton and silk at very affordable prices.", tier: "budget", category: "women", url: "https://www.khadiindia.gov.in" },
   { name: "Lokayan", region: "Online", note: "Handwoven and naturally dyed kurtas (indigo, Kalamkari, Ajrakh), often under ₹1,000.", tier: "budget", category: "women", url: "https://lokayan.in" },
   { name: "Okhai", region: "Gujarat", note: "Hand-crafted cotton made by rural women artisans.", tier: "budget", category: "women", url: "https://www.okhai.org" },
-  { name: "Bunaai", region: "Jaipur", note: "Hand block-printed cotton kurtas and dresses.", tier: "budget", category: "women", url: "https://www.bunaai.com" },
+  { name: "Bunaai", region: "Jaipur", note: "Hand block-printed cotton kurtas and dresses.", tier: "budget", category: "women", url: "https://www.bunai.com" },
   { name: "Fabindia", region: "Pan-India", note: "The widest range of cotton and linen. A few lines are blended, so check the label.", tier: "mid", category: "women", url: "https://www.fabindia.com" },
-  { name: "Anokhi", region: "Jaipur", note: "Hand block-printed cotton clothing.", tier: "mid", category: "women", url: "https://www.anokhi.com" },
+  { name: "Anokhi", region: "Jaipur", note: "Hand block-printed cotton clothing. Sold only in its own stores and through stockists, not online in India.", tier: "mid", category: "women", url: "https://www.anokhi.com" },
   { name: "Jaypore", region: "Online", note: "Handloom clothing and textiles from across India.", tier: "mid", category: "women", url: "https://www.jaypore.com" },
   { name: "No Nasties", region: "Goa", note: "Organic, fair-trade cotton basics.", tier: "mid", category: "women", url: "https://www.nonasties.in" },
   { name: "Khara Kapas", region: "Delhi", note: "Over 90% pure cotton (mul, khadi, poplin), with the rest linen, Chanderi and Kota Doria. Made to order.", tier: "mid", category: "women", url: "https://kharakapas.com" },
@@ -121,7 +122,7 @@ const BASE_ENTRIES: Entry[] = [
   // Children and babies
   { name: "Bodycare (organic range)", region: "India", note: "GOTS organic cotton vests, camisoles and boyshorts, from about ₹250 for two.", tier: "budget", category: "kids", url: "https://bodycareapparels.com/collections/organic-innerwear" },
   { name: "Tiaki", region: "India", note: "Innerwear for ages two to ten in GOTS organic cotton with natural colours.", tier: "budget", category: "kids", url: "https://www.tiakikids.com" },
-  { name: "Greendigo", region: "Mumbai", note: "GOTS organic cotton clothing for children up to 12.", tier: "mid", category: "kids", url: "https://www.greendigo.com" },
+  { name: "Greendigo", region: "Mumbai", note: "GOTS organic cotton clothing for children up to 12. Its website could not be reached in December 2026.", tier: "mid", category: "kids" },
   { name: "Mom & Zoey", region: "India", note: "GOTS organic cotton and linen for ages two to six, with azo-free dyes.", tier: "mid", category: "kids", url: "https://www.momandzoey.in" },
   { name: "Kiggle", region: "Kolkata", note: "Organic cotton basics for ages 0 to 6, with azo-free dyes.", tier: "mid", category: "kids" },
   { name: "Nino Bambino", region: "India", note: "Early GOTS-certified organic kidswear and babywear brand in India.", tier: "mid", category: "kids" },
@@ -139,8 +140,8 @@ const BASE_ENTRIES: Entry[] = [
   { name: "Weaver co-operatives (Andhra Pradesh)", region: "Andhra Pradesh", note: "Mangalagiri, Venkatagiri and Uppada fabric bought directly is often cheapest.", tier: "budget", category: "fabric" },
   { name: "Malkha", region: "Telangana", note: "Naturally dyed, handwoven cotton made with a gentler spinning process, plus Ajrakh, Kalamkari and indigo.", tier: "budget", category: "fabric", url: "https://malkha.in" },
   { name: "iTokri", region: "Online, pan-India", note: "Handloom, Ajrakh and Kalamkari fabric from 500+ craft clusters. Ajrakh cotton about ₹580 – ₹1,290 a metre.", tier: "budget", category: "fabric", url: "https://www.itokri.com" },
-  { name: "Gaatha", region: "Online", note: "Natural-colour Ajrakh and other block prints sold directly from named artisans.", tier: "budget", category: "fabric", url: "https://shop.gaatha.com" },
-  { name: "AvagataSara", region: "Online", note: "Natural-dye Ajrakh pre-cut lengths from 0.7 m to 2 m.", tier: "budget", category: "fabric", url: "https://avagatasara.com" },
+  { name: "Gaatha", region: "Online", note: "Craft marketplace selling directly from named artisans, including natural-colour Ajrakh.", tier: "budget", category: "fabric", url: "https://shop.gaatha.com" },
+  { name: "AvagataSara", region: "Online", note: "Natural-dye Ajrakh in pre-cut lengths and unstitched sets.", tier: "budget", category: "fabric", url: "https://avagatasara.com" },
   { name: "Fabriclore", region: "Online", note: "Large catalogue including cotton, linen and hemp. Use the natural-fibre filter, because it also sells synthetics.", tier: "mid", category: "fabric", url: "https://fabriclore.com" },
   { name: "Jaypore", region: "Online", note: "Handloom fabric by the metre.", tier: "mid", category: "fabric", url: "https://www.jaypore.com" },
   { name: "Linen Club", region: "Pan-India", note: "Pure linen fabric from Aditya Birla.", tier: "mid", category: "fabric", url: "https://www.linenclub.com" },
@@ -210,10 +211,55 @@ const SMALL_EXISTING = new Set([
   "Tiaki", "Kiggle", "Malkha", "Gaatha", "AvagataSara", "Chettinad Thari", "Bunaai",
 ]);
 
+// Price levels come only from prices listed on each brand's own website (December 2026).
+// Keys are "name" or "name|category". Anything not listed here shows as "Price not checked".
+const PRICE_CHECKS: Record<string, { tier: Tier; price: string }> = {
+  "Okhai": { tier: "mid", price: "Kurtas and sets ₹2,600 – ₹5,600" },
+  "Bunaai": { tier: "mid", price: "Suits, co-ords and dresses ₹2,500 – ₹4,500" },
+  "Lokayan|women": { tier: "budget", price: "₹725 – ₹3,500, most around ₹1,000. Silk Kantha sarees up to ₹9,600" },
+  "Lokayan|men": { tier: "budget", price: "Kurtas around ₹700 – ₹1,000" },
+  "Fabindia|women": { tier: "mid", price: "₹890 – ₹4,000" },
+  "No Nasties": { tier: "mid", price: "₹3,200 – ₹9,000, typically about ₹4,500" },
+  "Terra Luna": { tier: "mid", price: "₹2,750 for the one piece seen" },
+  "The Summer House": { tier: "premium", price: "₹5,400 – ₹11,700, typically about ₹7,500" },
+  "Doodlage": { tier: "premium", price: "₹6,650 – ₹15,300 on sale" },
+  "11.11 / CellDSGN|women": { tier: "premium", price: "₹18,900 – ₹79,000" },
+  "Suta": { tier: "mid", price: "Sarees ₹4,000 – ₹6,900, typically about ₹5,000" },
+  "Anavila": { tier: "premium", price: "Sarees ₹14,500 – ₹1,25,000" },
+  "Tantuja": { tier: "mid", price: "Sarees ₹1,100 – ₹21,000. Cotton at the lower end, silk at the upper" },
+  "Rithu Looms": { tier: "budget", price: "₹1,475 for the one saree seen" },
+  "Keraloom|men": { tier: "budget", price: "Mundus ₹650 – ₹3,000" },
+  "Gadwal Weavers Society": { tier: "premium", price: "Sarees ₹7,300 – ₹43,000, mostly silk" },
+  "Dheu": { tier: "premium", price: "Sarees ₹2,250 – ₹43,000, typically about ₹7,000" },
+  "Monri": { tier: "mid", price: "Sarees and blouses ₹2,000 – ₹4,200" },
+  "Nerige": { tier: "mid", price: "Sarees ₹3,200 – ₹13,000, typically about ₹4,300" },
+  "Amrapali Boutique": { tier: "mid", price: "Sarees ₹3,700 – ₹12,500, typically about ₹5,000" },
+  "Phutari": { tier: "mid", price: "Co-ords and dresses ₹2,550 – ₹3,400" },
+  "Ilamra": { tier: "premium", price: "Dresses ₹3,250 – ₹7,400, typically about ₹6,000" },
+  "Chidiyaa": { tier: "mid", price: "Dresses ₹2,150 – ₹2,950. Sarees ₹3,700 – ₹12,000" },
+  "Creaco": { tier: "budget", price: "Shirts ₹1,800 – ₹2,800" },
+  "Go Swadeshi": { tier: "premium", price: "Sarees ₹5,100 – ₹18,200. Kurta sets ₹2,000 – ₹2,500" },
+  "Loomfolks": { tier: "mid", price: "Sarees ₹1,000 – ₹6,800, typically about ₹2,250" },
+  "Akashlina": { tier: "mid", price: "Sarees ₹1,900 – ₹2,600. Blouses ₹1,400 – ₹1,900" },
+  "Urnam": { tier: "premium", price: "₹6,400 – ₹27,400" },
+  "Keebee": { tier: "budget", price: "₹250 – ₹3,250, typically about ₹1,200" },
+  "Tiaki": { tier: "budget", price: "₹550 – ₹3,800 per set or pack" },
+  "Inner Sense": { tier: "budget", price: "Bras ₹630 – ₹940 on sale" },
+  "Khadi India (KVIC stores)": { tier: "budget", price: "Kurtas and bandis ₹800 – ₹1,800" },
+  "Bodycare (organic range)": { tier: "budget", price: "About ₹250 for two vests" },
+  "iTokri": { tier: "budget", price: "Ajrakh cotton ₹580 – ₹1,290 a metre" },
+  "AvagataSara": { tier: "mid", price: "Unstitched sets ₹4,200 – ₹7,300" },
+};
+
+function withPrice(e: Entry): Entry {
+  const check = PRICE_CHECKS[`${e.name}|${e.category}`] ?? PRICE_CHECKS[e.name];
+  return check ? { ...e, tier: check.tier, price: check.price } : { ...e, tier: "unchecked", price: undefined };
+}
+
 const ENTRIES: Entry[] = [
   ...BASE_ENTRIES.map((e) => (SMALL_EXISTING.has(e.name) ? { ...e, small: true } : e)),
   ...SMALL_LABELS.map((e) => ({ ...e, small: true })),
-];
+].map(withPrice);
 
 const PLASTIC_FREE_TIPS = [
   "Choose styles that need no stretch: cotton camisoles, slips, petticoats and vests, drawstring or tie-side underwear, and soft non-stretch cotton bralettes.",
@@ -236,7 +282,7 @@ const HABITS = [
   "Keep the synthetic clothes you already own. Throwing them away wastes them and does not remove the fibres already around you.",
 ];
 
-const TIER_LABEL: Record<Tier, string> = { budget: "Budget", mid: "Mid-range", premium: "Premium" };
+const TIER_LABEL: Record<Tier, string> = { budget: "Budget", mid: "Mid-range", premium: "Premium", unchecked: "Price not checked" };
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -266,6 +312,7 @@ function EntryCard({ entry }: { entry: Entry }) {
         {entry.small && " · Small label"}
       </p>
       <p className="text-sm opacity-70 mt-2 flex-1">{entry.note}</p>
+      {entry.price && <p className="text-xs mt-3 opacity-80">Prices seen: {entry.price}</p>}
       {(entry.url || entry.ig) && (
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {entry.url && (
@@ -328,7 +375,9 @@ export default function SustainableFashionPage() {
           sheds microplastics. This list therefore favours brands built on cotton, khadi, linen, hemp, wool and silk.
         </p>
         <p className="text-xs opacity-60 mb-12">
-          Prices are approximate and were last reviewed in December 2026. Check the label on each item, even from these brands.
+          Price levels are based on the prices each brand listed on its own website in December 2026, mostly for women's
+          clothing and sarees, and each card shows the range seen. Labels marked "Price not checked" sell mainly through
+          Instagram or had no readable prices online. Check the label on each item, even from these brands.
           Small labels change quickly, so their Instagram pages are the best place to see current stock and prices.
         </p>
 
@@ -373,7 +422,7 @@ export default function SustainableFashionPage() {
           {CATEGORIES.map((c) => {
             const items = visible.filter((e) => e.category === c.key);
             if (items.length === 0) return null;
-            const order: Record<Tier, number> = { budget: 0, mid: 1, premium: 2 };
+            const order: Record<Tier, number> = { budget: 0, mid: 1, premium: 2, unchecked: 3 };
             items.sort((a, b) => order[a.tier] - order[b.tier]);
             return (
               <section key={c.key}>
